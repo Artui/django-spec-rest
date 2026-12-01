@@ -32,10 +32,11 @@ carries; releases up to 0.62.0 are in
   authenticated. Each is the kernel's `PermissionCheckDenied` as well as the class it replaces,
   with `check` (the `DRFPermissionCheck` itself, inside a combinator too), `spec` and
   `stage`: `"caller"` from `has_permission`, `"target"` from `has_object_permission`.
-  A transport reading the stage can tell a denial about the caller from one about a row. The message, code and status are unchanged (403, or 401 with the
-  authenticator's challenge), and every `except` that caught the old classes still catches
-  these. A refusal a permission class raises itself stays a `DRFNotPermitted` with no stage,
-  as the kernel leaves a check that raises.
+  A transport reading the stage can tell a denial about the caller from one about a row. The
+  message, code and status are unchanged (403, or 401 with the authenticator's challenge),
+  and every `except` that caught the old classes still catches these. A refusal a permission
+  class raises itself stays a `DRFNotPermitted` with no stage, as the kernel leaves a check
+  that raises.
 
 ### Changed
 
