@@ -15,9 +15,12 @@ from django_service_specs import (
     ServiceSpec,
 )
 from django_service_specs.authorization.not_permitted import NotPermitted as KernelNotPermitted
+from django_service_specs.authorization.permission_check_denied import PermissionCheckDenied
 from django_service_specs.dispatch.authorize import authorize
 from django_service_specs.dispatch.authorize_target import authorize_target
 from django_service_specs.dispatch.dispatch import dispatch
+from django_service_specs.specs.kernel_spec import kernel_spec
+from rest_framework.authentication import BasicAuthentication
 from rest_framework.exceptions import NotAuthenticated, PermissionDenied
 from rest_framework.permissions import BasePermission
 from rest_framework.request import Request
@@ -27,6 +30,10 @@ from django_spec_rest.service_specs.build_offline_context import build_offline_c
 from django_spec_rest.service_specs.drf_not_authenticated import DRFNotAuthenticated
 from django_spec_rest.service_specs.drf_not_permitted import DRFNotPermitted
 from django_spec_rest.service_specs.drf_permission_check import DRFPermissionCheck
+from django_spec_rest.service_specs.drf_permission_check_denied import DRFPermissionCheckDenied
+from django_spec_rest.service_specs.drf_permission_check_not_authenticated import (
+    DRFPermissionCheckNotAuthenticated,
+)
 from tests.testapp.models import Post
 
 _SEEN: list[dict[str, Any]] = []
@@ -476,3 +483,75 @@ class TestRequestAuth:
         assert seen == [None, principal]
         # The ``auth`` written lands on the wrapped copy alone.
         assert not hasattr(arrived, "auth")
+
+
+def _unauthenticated_request() -> Request:
+    request = Request(RequestFactory().get("/"), authenticators=[BasicAuthentication()])
+    request.user = AnonymousUser()
+    return request
+
+
+@pytest.mark.django_db
+class TestADenialCarriesItsStage:
+    def test_a_class_level_refusal_is_the_caller_stage(self) -> None:
+        spec = ServiceSpec(service=_create, permissions=_check(_OnlySeven))
+
+        with pytest.raises(PermissionCheckDenied) as refused:
+            dispatch(spec, principal=AnonymousUser(), arguments={})
+
+        assert type(refused.value) is DRFPermissionCheckDenied
+        assert refused.value.stage == "caller"
+        assert refused.value.check is spec.permissions[0]
+        assert refused.value.spec is kernel_spec(spec)
+        assert (refused.value.message, refused.value.get_codes()) == (
+            "Only row seven.",
+            "not_seven",
+        )
+
+    def test_an_object_level_refusal_is_the_target_stage(self) -> None:
+        post = Post.objects.create(title="t")
+        spec = _retrieve(_NoObjects)
+
+        with pytest.raises(PermissionCheckDenied) as refused:
+            dispatch(spec, principal=AnonymousUser(), arguments={"pk": post.pk})
+
+        assert type(refused.value) is DRFPermissionCheckDenied
+        assert refused.value.stage == "target"
+        assert refused.value.spec is kernel_spec(spec)
+
+    def test_a_caller_nobody_authenticated_is_the_401_twin_with_its_stage(self) -> None:
+        spec = ServiceSpec(service=_create, permissions=_check(_OnlySeven))
+        context = {"request": _unauthenticated_request()}
+
+        with pytest.raises(PermissionCheckDenied) as refused:
+            dispatch(spec, principal=AnonymousUser(), arguments={}, call_context=context)
+
+        assert type(refused.value) is DRFPermissionCheckNotAuthenticated
+        assert refused.value.stage == "caller"
+        assert refused.value.status_code == 401
+
+    def test_an_unauthenticated_object_refusal_is_the_target_stage(self) -> None:
+        post = Post.objects.create(title="t")
+        context = {"request": _unauthenticated_request()}
+
+        with pytest.raises(DRFPermissionCheckNotAuthenticated) as refused:
+            dispatch(
+                _retrieve(_NoObjects),
+                principal=AnonymousUser(),
+                arguments={"pk": post.pk},
+                call_context=context,
+            )
+
+        assert refused.value.stage == "target"
+
+    def test_a_refusal_the_class_raises_itself_carries_no_stage(self) -> None:
+        class _Raises(BasePermission):
+            def has_permission(self, request: Any, view: Any) -> bool:
+                raise PermissionDenied("Not on Sundays.")
+
+        spec = ServiceSpec(service=_create, permissions=_check(_Raises))
+
+        with pytest.raises(DRFNotPermitted) as refused:
+            dispatch(spec, principal=AnonymousUser(), arguments={})
+
+        assert not isinstance(refused.value, PermissionCheckDenied)

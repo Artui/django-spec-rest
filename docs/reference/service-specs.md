@@ -35,6 +35,10 @@ handler answers it with DRF's status.
 
 ::: django_spec_rest.service_specs.drf_not_authenticated.DRFNotAuthenticated
 
+::: django_spec_rest.service_specs.drf_permission_check_denied.DRFPermissionCheckDenied
+
+::: django_spec_rest.service_specs.drf_permission_check_not_authenticated.DRFPermissionCheckNotAuthenticated
+
 ::: django_spec_rest.service_specs.drf_principal_unavailable.DRFPrincipalUnavailable
 
 ::: django_spec_rest.service_specs.drf_service_validation_error.DRFServiceValidationError
