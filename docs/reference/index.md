@@ -38,4 +38,4 @@ page shows.
 | Views | `ServiceCreateView`, `ServiceUpdateView`, `ServiceDeleteView`, `SelectorListView`, `SelectorRetrieveView`, `MutationFlowMixin`, `resolve_mutation_instance` |
 | Viewsets | `ServiceViewSet`, `SelectorViewSet`, `ServiceCreateMixin`, `ServiceUpdateMixin`, `ServiceDestroyMixin`, `SelectorListMixin`, `SelectorRetrieveMixin`, `ActionSerializerResolver`, `service_action`, `selector_action`, `GetQuerysetScopeWarning` |
 | Types | `DiscriminatedAction`, `ServiceView`, `ViewHooks`, `HttpExtras`, `OfflineContext`, `OfflineHttpRequest`, `OfflineServiceView`, `MARKING`, `JsonSchemaRegistry`, `DEFAULT_JSON_SCHEMA_REGISTRY`, `REST_TRANSPORT` |
-| Serializer helpers | `base_serializer_context`, `build_offline_context`, `renderable_serializer_class` |
+| Serializer helpers | `base_serializer_context`, `build_offline_context`, `offline_view`, `renderable_serializer_class` |

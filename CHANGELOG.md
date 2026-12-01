@@ -11,6 +11,26 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+### Added
+
+- **`offline_view`, one stand-in DRF view for every tool mount.** A spec on DRF permission
+  classes that read `view.kwargs`, or on a `kwargs` provider declaring `(view, request)`, served
+  off REST needs the captures a route would have made. `offline_view(kwargs=..., action=None)`
+  returns a seed resolver building an `OfflineServiceView` once per call: `kwargs` is called
+  with whichever of `user` and `request` it declares, and its answer is the view's `kwargs`,
+  over the call's Django request where there is one. Register it unchanged as
+  django-spec-mcp's `view` pool seed and as a django-spec-agents `call_seeds` entry.
+  `DRFPermissionCheck` asks against it as it is, and a provider declaring `view` is handed the
+  same object. An async `kwargs`, or one requiring a name no call fills, is refused when it is
+  built. See
+  [a stand-in view for MCP and agents](https://artui.github.io/django-spec-rest/recipes/offline-view/).
+
+### Changed
+
+- **The kernel floor is `django-service-specs>=0.39.0`.** The suite turns the kernel's new
+  `UntypedProviderWarning` into an error, and its two untyped `kwargs` providers now name
+  their keys with a `TypedDict`.
+
 ## [0.17.0] — 2026-11-24
 
 ### Added

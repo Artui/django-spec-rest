@@ -84,6 +84,10 @@ dispatch(SEND_SPEC, principal=AnonymousUser(), arguments={"pk": invoice.pk})  # 
 
 The example project asserts both, and the 403 over HTTP.
 
+Where the capture is the server's rather than an argument (a header, the
+caller's session), register a stand-in view instead: see
+[A stand-in view for MCP and agents](offline-view.md).
+
 ## A nested selector declares none
 
 The specs on `instance_selector_spec`, `collection_selector_spec` and

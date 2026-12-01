@@ -8,6 +8,7 @@ import pytest
 import django_spec_rest as pkg
 from django_spec_rest.service_specs.base_serializer_context import base_serializer_context
 from django_spec_rest.service_specs.build_offline_context import build_offline_context
+from django_spec_rest.service_specs.offline_view import offline_view
 from django_spec_rest.service_specs.renderable_serializer_class import renderable_serializer_class
 from django_spec_rest.types.discriminated_action import DiscriminatedAction
 from django_spec_rest.types.field_marking import MARKING
@@ -72,6 +73,7 @@ _SURFACE = {
     "ViewHooks": ViewHooks,
     "base_serializer_context": base_serializer_context,
     "build_offline_context": build_offline_context,
+    "offline_view": offline_view,
     # A transport that renders an output declaration itself resolves the class
     # through this, or a dataclass output raises there.
     "renderable_serializer_class": renderable_serializer_class,
