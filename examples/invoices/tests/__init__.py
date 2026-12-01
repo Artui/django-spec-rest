@@ -8,10 +8,12 @@ import tempfile
 from django.contrib.auth.models import AnonymousUser, User
 from django.core.exceptions import ImproperlyConfigured
 from django.core.files.base import ContentFile
-from django.test import override_settings
+from django.test import RequestFactory, override_settings
 from django_service_specs import (
     DEFAULT_POOL_SEEDS,
     NotPermitted,
+    PermissionCheckDenied,
+    PoolSeeds,
     dispatch,
     spec_input_schema,
 )
@@ -24,6 +26,8 @@ from rest_framework.test import APITestCase
 from invoices.models import Invoice
 from invoices.views import (
     CREATE_SPEC,
+    CUSTOMER_DESK_VIEW,
+    CUSTOMER_INVOICES_SPEC,
     LIST_SPEC,
     SEEDS,
     SEND_SPEC,
@@ -301,6 +305,36 @@ class DRFPermissionCheckTests(APITestCase):
 
         self.invoice.refresh_from_db()
         self.assertEqual(self.invoice.status, Invoice.STATUS_DRAFT)
+
+
+class AStandInViewOffRestTests(APITestCase):
+    """A tool mount registers ``CUSTOMER_DESK_VIEW``; the DRF spec reads its captures."""
+
+    def setUp(self) -> None:
+        self.user = User.objects.create_user("Acme")
+        self.ours = _invoice()
+        _invoice(customer="Globex")
+
+    def _call(self, customer: str) -> object:
+        request = RequestFactory().get("/mcp/", HTTP_X_CUSTOMER=customer)
+        return dispatch(
+            CUSTOMER_INVOICES_SPEC,
+            principal=self.user,
+            arguments={},
+            pool_seeds=PoolSeeds().extend(view=CUSTOMER_DESK_VIEW),
+            call_context={"request": request, "action": "customer_invoices"},
+        )
+
+    def test_the_customer_s_own_desk_lists_its_invoices(self) -> None:
+        result = self._call("Acme")
+
+        self.assertEqual([invoice.pk for invoice in result.value], [self.ours.pk])
+
+    def test_another_customer_s_desk_is_refused_at_the_caller_stage(self) -> None:
+        with self.assertRaises(PermissionCheckDenied) as refused:
+            self._call("Globex")
+
+        self.assertEqual(refused.exception.stage, "caller")
 
 
 class AnAnonymousCallerRefusedTests(APITestCase):

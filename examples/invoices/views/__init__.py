@@ -10,7 +10,7 @@ tests without a request, handed the same ``SEEDS`` the viewset registers.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, TypedDict
 
 from django_service_specs import (
     DEFAULT_POOL_SEEDS,
@@ -41,6 +41,7 @@ from django_spec_rest import (
     ServiceCreateView,
     ServiceUpdateView,
     ServiceViewSet,
+    offline_view,
     selector_action,
     service_action,
 )
@@ -54,7 +55,13 @@ from django_spec_rest.service_specs.drf_permission_check import DRFPermissionChe
 from django_spec_rest.service_specs.serializer_presenter import SerializerPresenter
 from django_spec_rest.service_specs.serializer_validator import SerializerValidator
 from invoices.models import Invoice
-from invoices.selectors import InvoiceFilter, get_invoice, list_invoices, sent_invoices
+from invoices.selectors import (
+    InvoiceFilter,
+    get_invoice,
+    invoices_of,
+    list_invoices,
+    sent_invoices,
+)
 from invoices.serializers import (
     BlankInvoiceInput,
     CodedInvoiceSerializer,
@@ -235,6 +242,41 @@ STAFF_SPEC = SelectorSpec(
     kind=SelectorKind.LIST,
     selector=list_invoices,
     permissions=(DRFPermissionCheck([IsStaff]),),
+    presenter=PRESENTER,
+)
+
+
+class IsDeskCustomer(BasePermission):
+    """Admits the caller whose username is the customer the view names, as a nested route does."""
+
+    message = "Only the customer's own desk can list its invoices."
+
+    def has_permission(self, request: Any, view: Any) -> bool:
+        return request.user.username == view.kwargs.get("customer")
+
+
+class _Customer(TypedDict):
+    customer: str
+
+
+def _customer_of(view: Any) -> _Customer:
+    return {"customer": view.kwargs["customer"]}
+
+
+def _desk(*, request: Any) -> dict[str, Any]:
+    return {} if request is None else {"customer": request.headers.get("X-Customer")}
+
+
+# Off REST no URLconf captures ``customer``: a tool mount registers this seed
+# under ``view`` (an MCP pool seed, an agents call seed), and the check and the
+# provider read the header's customer off it. The spec is unchanged.
+CUSTOMER_DESK_VIEW = offline_view(kwargs=_desk)
+
+CUSTOMER_INVOICES_SPEC = SelectorSpec(
+    kind=SelectorKind.LIST,
+    selector=invoices_of,
+    kwargs=_customer_of,
+    permissions=(DRFPermissionCheck([IsDeskCustomer]),),
     presenter=PRESENTER,
 )
 

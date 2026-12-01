@@ -26,11 +26,13 @@ DRF's `get_permissions` does:
 
 - **`has_permission`** against the request and view the call carries. A
   refusal is decided as DRF's view decides it: for a caller the request's
-  authenticators did not recognise, `DRFNotAuthenticated`, which DRF answers
-  401 with the first authenticator's challenge, or 403 where it sends none;
-  for anyone else, `DRFNotPermitted` with that class's own `message` and
-  `code`, which DRF answers 403. A class raising DRF's `NotAuthenticated`
-  itself leaves as `DRFNotAuthenticated` too.
+  authenticators did not recognise, `DRFPermissionCheckNotAuthenticated` (a
+  `DRFNotAuthenticated`), which DRF answers 401 with the first
+  authenticator's challenge, or 403 where it sends none; for anyone else,
+  `DRFPermissionCheckDenied` (a `DRFNotPermitted`) with that class's own
+  `message` and `code`, which DRF answers 403. A class raising DRF's
+  `NotAuthenticated` itself leaves as `DRFNotAuthenticated`, and its
+  `PermissionDenied` as `DRFNotPermitted`.
 - **`has_object_permission`** of the row a write targets or a retrieve finds,
   when it is a model instance.
 - The kernel's question about a set (a bulk call, a collection, a create)
@@ -38,7 +40,13 @@ DRF's `get_permissions` does:
   already run.
 
 Each refusal is the kernel's `NotPermitted` as well, so a caller of the
-kernel's `dispatch` catches it by the kernel's class.
+kernel's `dispatch` catches it by the kernel's class. A class answering
+`False` is also the kernel's `PermissionCheckDenied`, carrying the
+`DRFPermissionCheck` itself as its `check` (inside a combinator too), the spec
+and the `stage` the kernel would set: `"caller"` from `has_permission`,
+`"target"` from `has_object_permission`. A tool transport ends a run on a
+denial about a row, and may hand one about the caller back to the model; a
+refusal a class raises itself carries no stage, as the kernel leaves one.
 
 A kernel `PermissionCheck` on the spec is decided by the same rule over HTTP.
 The kernel marks a declared check's denial as `PermissionCheckDenied`, at the
@@ -83,6 +91,10 @@ dispatch(SEND_SPEC, principal=AnonymousUser(), arguments={"pk": invoice.pk})  # 
 ```
 
 The example project asserts both, and the 403 over HTTP.
+
+Where the capture is the server's rather than an argument (a header, the
+caller's session), register a stand-in view instead: see
+[A stand-in view for MCP and agents](offline-view.md).
 
 ## A nested selector declares none
 

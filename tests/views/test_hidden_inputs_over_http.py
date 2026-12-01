@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, TypedDict
 
 import pytest
 from django.core.exceptions import ImproperlyConfigured
@@ -41,7 +41,11 @@ def _post_for_team(*, pk: int, team: str = "own-team") -> QuerySet[Post]:
     return Post.objects.filter(pk=pk)
 
 
-def _team_from_the_route(view: Any) -> dict[str, Any]:
+class _Team(TypedDict, total=False):
+    team: str
+
+
+def _team_from_the_route(view: Any) -> _Team:
     """The server's value for ``team``: the route's capture, where the route has one."""
     return {"team": view.kwargs["team"]} if "team" in view.kwargs else {}
 

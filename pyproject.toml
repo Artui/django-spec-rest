@@ -92,7 +92,9 @@ dependencies = [
     # 0.36.0 adds ``route_captures``, which keeps a capture named like a field off
     # the arguments, and the project field schema registry the adapters default to.
     # 0.38.0 adds ``string_lengths``, which spells a CharField's lengths.
-    "django-service-specs>=0.38.0",
+    # 0.39.0 adds ``PermissionCheckDenied.stage`` and ``DenialStage``, which the
+    # DRF check's denials carry, and ``UntypedProviderWarning``, an error in the suite.
+    "django-service-specs>=0.39.0",
 ]
 
 [project.optional-dependencies]
@@ -157,6 +159,7 @@ packages = ["django_spec_rest"]
 DJANGO_SETTINGS_MODULE = "tests.conftest_settings"
 asyncio_mode = "auto"
 addopts = "--cov=django_spec_rest --cov-report=term-missing --cov-fail-under=100"
+filterwarnings = ["error::django_service_specs.UntypedProviderWarning"]
 
 [tool.coverage.run]
 source = ["django_spec_rest"]
@@ -242,7 +245,7 @@ root = ["./django_spec_rest"]
 # CHANGELOG [Unreleased] block under a new dated heading. Run via
 # `uvx bump-my-version` (no permanent dependency added to the project).
 [tool.bumpversion]
-current_version = "0.17.0"
+current_version = "0.18.0"
 allow_dirty = false
 commit = false
 tag = false

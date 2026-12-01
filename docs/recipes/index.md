@@ -19,6 +19,10 @@ shared by several transports) is the
   request, and the keys a spec or a view adds.
 - **[Calling a spec off HTTP](off-http-inputs.md)**: the kernel's `dispatch`
   over a spec a route serves.
+- **[A stand-in view for MCP and agents](offline-view.md)**: `offline_view`, one
+  seed that gives DRF permission classes and view-reading providers the
+  `view.kwargs` a route would have captured, on django-spec-mcp and
+  django-spec-agents alike.
 - **[Link affordances to their routes](affordance-links.md)**: `link_routes`,
   and the `href` and `method` each affordance entry gains.
 - **[Field schema rules](field-schema-rules.md)**: the project's

@@ -90,6 +90,7 @@ nav:
       - Filter a selector with filter_set: recipes/selector-filtering.md
       - Serializer context: recipes/serializer-context.md
       - Calling a spec off HTTP: recipes/off-http-inputs.md
+      - A stand-in view for MCP and agents: recipes/offline-view.md
       - Link affordances to their routes: recipes/affordance-links.md
       - Field schema rules: recipes/field-schema-rules.md
       - Serving a spec on a spec-html page: recipes/one-spec-on-a-page.md

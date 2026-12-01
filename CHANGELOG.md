@@ -11,6 +11,41 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+## [0.18.0] — 2026-12-01
+
+### Added
+
+- **`offline_view`, one stand-in DRF view for every tool mount.** A spec on DRF permission
+  classes that read `view.kwargs`, or on a `kwargs` provider declaring `(view, request)`, served
+  off REST needs the captures a route would have made. `offline_view(kwargs=..., action=None)`
+  returns a seed resolver building an `OfflineServiceView` once per call: `kwargs` is called
+  with whichever of `user` and `request` it declares, and its answer is the view's `kwargs`,
+  over the call's Django request where there is one; its `action` is the call's (the tool's
+  name on both mounts) unless `action=` names one. It resolves on every call to every spec on
+  the mount, so `kwargs` should answer a call without what it reads. Register it unchanged as
+  django-spec-mcp's `view` pool seed and as a django-spec-agents `call_seeds` entry.
+  `DRFPermissionCheck` asks against it as it is, and a provider declaring `view` is handed the
+  same object. An async `kwargs`, or one requiring a name no call fills, is refused when it is
+  built. See
+  [a stand-in view for MCP and agents](https://artui.github.io/django-spec-rest/recipes/offline-view/).
+- **A `DRFPermissionCheck` denial carries the kernel's `stage`.** A permission class answering
+  `False` now raises `DRFPermissionCheckDenied` (in place of `DRFNotPermitted`), or
+  `DRFPermissionCheckNotAuthenticated` (in place of `DRFNotAuthenticated`) for a caller nobody
+  authenticated. Each is the kernel's `PermissionCheckDenied` as well as the class it replaces,
+  with `check` (the `DRFPermissionCheck` itself, inside a combinator too), `spec` and
+  `stage`: `"caller"` from `has_permission`, `"target"` from `has_object_permission`.
+  A transport reading the stage can tell a denial about the caller from one about a row. The
+  message, code and status are unchanged (403, or 401 with the authenticator's challenge),
+  and every `except` that caught the old classes still catches these. A refusal a permission
+  class raises itself stays a `DRFNotPermitted` with no stage, as the kernel leaves a check
+  that raises.
+
+### Changed
+
+- **The kernel floor is `django-service-specs>=0.39.0`.** The suite turns the kernel's new
+  `UntypedProviderWarning` into an error, and its two untyped `kwargs` providers now name
+  their keys with a `TypedDict`.
+
 ## [0.17.0] — 2026-11-24
 
 ### Added
@@ -1188,7 +1223,8 @@ lists each with what a project rewrites.
 - **The package is no longer a Django app.** It has no models, migrations,
   templates, static files or URLs, so it needs no `INSTALLED_APPS` entry.
 
-[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/Artui/django-spec-rest/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/Artui/django-spec-rest/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/Artui/django-spec-rest/compare/v0.15.1...v0.16.0
 [0.15.1]: https://github.com/Artui/django-spec-rest/compare/v0.15.0...v0.15.1

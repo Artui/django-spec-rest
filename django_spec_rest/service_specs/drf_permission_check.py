@@ -6,9 +6,15 @@ from typing import Any
 from django.db.models import Model
 from django.http import HttpRequest
 from django_service_specs.authorization.permission_check import PermissionCheck
+from django_service_specs.types.denial_stage import DenialStage
 from rest_framework.permissions import BasePermission
 
 from django_spec_rest.service_specs.build_offline_context import build_offline_context
+from django_spec_rest.service_specs.drf_not_authenticated import DRFNotAuthenticated
+from django_spec_rest.service_specs.drf_permission_check_denied import DRFPermissionCheckDenied
+from django_spec_rest.service_specs.drf_permission_check_not_authenticated import (
+    DRFPermissionCheckNotAuthenticated,
+)
 from django_spec_rest.service_specs.permission_denied import permission_denied
 from django_spec_rest.service_specs.translate_drf_refusals import translate_drf_refusals
 from django_spec_rest.service_specs.utils import carried, offline_action
@@ -26,13 +32,16 @@ class DRFPermissionCheck(PermissionCheck):
     builds for the principal. The first refusal
     raises what DRF's view raises for it,
     [`permission_denied`][django_spec_rest.service_specs.permission_denied.permission_denied]'s
-    answer for the request asked: the dual-base
-    [`DRFNotAuthenticated`][django_spec_rest.service_specs.drf_not_authenticated.DRFNotAuthenticated]
+    answer for the request asked, as the kernel's ``PermissionCheckDenied``
+    too:
+    [`DRFPermissionCheckNotAuthenticated`][django_spec_rest.service_specs.drf_permission_check_not_authenticated.DRFPermissionCheckNotAuthenticated]
     for a caller the request's authenticators did not recognise, else
-    [`DRFNotPermitted`][django_spec_rest.service_specs.drf_not_permitted.DRFNotPermitted]
+    [`DRFPermissionCheckDenied`][django_spec_rest.service_specs.drf_permission_check_denied.DRFPermissionCheckDenied]
     with that class's own ``message`` and ``code``, so a client is told what
     a DRF view would have told it; returning ``False`` instead would leave the
-    kernel to raise its own class with the generic wording. A class that
+    kernel to raise its own class with the generic wording. Each carries this
+    check, the spec and the kernel's ``stage``: ``"caller"`` from
+    ``has_permission``, ``"target"`` from ``has_object_permission``. A class that
     raises its own refusal is asked inside
     [`translate_drf_refusals`][django_spec_rest.service_specs.translate_drf_refusals.translate_drf_refusals],
     so DRF's ``PermissionDenied`` leaves as that ``DRFNotPermitted`` with the
@@ -116,7 +125,7 @@ class DRFPermissionCheck(PermissionCheck):
             with translate_drf_refusals():
                 admitted = permission.has_permission(request, view)
             if not admitted:
-                _deny(permission, request)
+                self._deny(permission, request, spec, "caller")
         return True
 
     def has_object_permission(
@@ -138,7 +147,7 @@ class DRFPermissionCheck(PermissionCheck):
             with translate_drf_refusals():
                 admitted = permission.has_object_permission(request, view, target)
             if not admitted:
-                _deny(permission, request)
+                self._deny(permission, request, spec, "target")
         return True
 
     def has_scope_permission(
@@ -151,6 +160,17 @@ class DRFPermissionCheck(PermissionCheck):
     ) -> bool:
         """Allows: DRF has no question for a set or a create, as the class docstring says."""
         return True
+
+    def _deny(
+        self, permission: BasePermission, request: Any, spec: Any, stage: DenialStage
+    ) -> None:
+        """Raise ``permission_denied``'s answer as its twin carrying the check, spec and stage."""
+        message, code = getattr(permission, "message", None), getattr(permission, "code", None)
+        if isinstance(permission_denied(request, message, code), DRFNotAuthenticated):
+            raise DRFPermissionCheckNotAuthenticated(check=self, spec=spec, stage=stage)
+        raise DRFPermissionCheckDenied(
+            check=self, spec=spec, stage=stage, message=message, code=code
+        )
 
     def _permissions(self) -> list[BasePermission]:
         return [permission_class() for permission_class in self.permission_classes]
@@ -191,9 +211,3 @@ class DRFPermissionCheck(PermissionCheck):
         return build_offline_context(
             principal, action=action, http_request=http_request, kwargs=kwargs, query_params={}
         )
-
-
-def _deny(permission: BasePermission, request: Any) -> None:
-    raise permission_denied(
-        request, getattr(permission, "message", None), getattr(permission, "code", None)
-    )
