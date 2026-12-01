@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, TypedDict
 
 import pytest
 from django_service_specs import Parameter, Parameters, SelectorKind, SelectorSpec, Unrestricted
@@ -22,12 +22,16 @@ def _posts_of(*, author_pk: int) -> Any:
     return Post.objects.filter(author_id=author_pk).order_by("id")
 
 
+class _AuthorScope(TypedDict):
+    author_pk: int
+
+
 def test_the_spec_s_provider_outranks_the_route() -> None:
     a1, a2 = Author.objects.create(name="a1"), Author.objects.create(name="a2")
     Post.objects.create(title="a1-post", author=a1)
     Post.objects.create(title="a2-post", author=a2)
 
-    def scope() -> dict[str, Any]:
+    def scope() -> _AuthorScope:
         return {"author_pk": a2.pk}
 
     spec = SelectorSpec(
