@@ -17,9 +17,10 @@ class DRFPermissionCheckDenied(PermissionCheckDenied, DRFNotPermitted):
     raises for a class refusing a caller who is signed in or could not have
     been, so a transport reading the kernel's ``stage`` tells a denial about
     the caller (``"caller"``, from ``has_permission``) from one about a row
-    (``"target"``, from ``has_object_permission``). ``check`` is that
-    ``DRFPermissionCheck`` and ``spec`` the spec it was asked about, as the
-    kernel sets them on its own denial.
+    (``"target"``, from ``has_object_permission``). ``spec`` is the spec it
+    was asked about, as on the kernel's own denial, and ``check`` is that
+    ``DRFPermissionCheck`` itself, even inside a combinator such as ``AllOf``,
+    where the kernel's own denial names the combinator.
 
     Otherwise it is the
     [`DRFNotPermitted`][django_spec_rest.service_specs.drf_not_permitted.DRFNotPermitted]

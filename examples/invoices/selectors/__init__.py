@@ -27,6 +27,10 @@ def sent_invoices() -> QuerySet[Invoice]:
     return Invoice.objects.filter(status=Invoice.STATUS_SENT)
 
 
+def invoices_of(*, customer: str) -> QuerySet[Invoice]:
+    return Invoice.objects.filter(customer=customer)
+
+
 def get_invoice(*, pk: int) -> Invoice | None:
     # ``None`` is a miss: the kernel answers it as not found, a 404 here.
     return Invoice.objects.filter(pk=pk).first()

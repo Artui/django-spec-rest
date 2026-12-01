@@ -7,7 +7,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpRequest
 from django.test import RequestFactory
-from django_service_specs import NotPermitted, PoolSeeds, ServiceSpec, dispatch
+from django_service_specs import NotPermitted, PoolSeeds, ServiceSpec, Unrestricted, dispatch
 from rest_framework.permissions import BasePermission
 
 from django_spec_rest import offline_view
@@ -20,7 +20,7 @@ _SEEN: list[tuple[str, Any]] = []
 
 
 def _club(*, request: Any) -> dict[str, Any]:
-    return {"club_pk": request.headers["X-Club"]}
+    return {} if request is None else {"club_pk": request.headers.get("X-Club")}
 
 
 class IsClubMember(BasePermission):
@@ -28,7 +28,7 @@ class IsClubMember(BasePermission):
 
     def has_permission(self, request: Any, view: Any) -> bool:
         _SEEN.append(("check", view))
-        return request.user.username == f"member-of-{view.kwargs['club_pk']}"
+        return request.user.username == f"member-of-{view.kwargs.get('club_pk')}"
 
 
 class _Club(TypedDict):
@@ -37,6 +37,11 @@ class _Club(TypedDict):
 
 def _club_of(view: Any, request: Any) -> _Club:
     _SEEN.append(("provider", view))
+    return {"club_pk": view.kwargs["club_pk"]}
+
+
+def _tool_action(view: Any, request: Any) -> _Club:
+    _SEEN.append(("action", view.action))
     return {"club_pk": view.kwargs["club_pk"]}
 
 
@@ -49,6 +54,7 @@ SPEC = ServiceSpec(
     kwargs=_club_of,
     permissions=(DRFPermissionCheck([IsClubMember]),),
 )
+ACTION_SPEC = ServiceSpec(service=_club_name, kwargs=_tool_action, permissions=(Unrestricted(),))
 VIEW = offline_view(kwargs=_club)
 
 
@@ -63,17 +69,16 @@ def _request(club: str) -> HttpRequest:
     return RequestFactory().get("/mcp/", HTTP_X_CLUB=club)
 
 
-def _mcp_mount(user: User, request: HttpRequest) -> Any:
+def _mcp_mount(user: User, request: HttpRequest | None, spec: Any = SPEC) -> Any:
     seeds = PoolSeeds().extend(view=VIEW)
-    return dispatch(
-        SPEC, principal=user, arguments={}, pool_seeds=seeds, call_context={"request": request}
-    )
+    context = {"request": request, "action": "club_name"}
+    return dispatch(spec, principal=user, arguments={}, pool_seeds=seeds, call_context=context)
 
 
-def _agents_mount(user: User, request: HttpRequest) -> Any:
-    context = {"request": request, "view": None}
+def _agents_mount(user: User, request: HttpRequest | None, spec: Any = SPEC) -> Any:
+    context = {"request": request, "view": None, "action": "club_name"}
     seeds = PoolSeeds().extend(request=lambda: context["request"], view=VIEW)
-    return dispatch(SPEC, principal=user, arguments={}, pool_seeds=seeds, call_context=context)
+    return dispatch(spec, principal=user, arguments={}, pool_seeds=seeds, call_context=context)
 
 
 MOUNTS = pytest.mark.parametrize("mount", [_mcp_mount, _agents_mount], ids=["mcp", "agents"])
@@ -98,6 +103,26 @@ def test_the_provider_reading_the_view_is_handed_the_view_the_check_asked(mount:
     views = {stage: view for stage, view in _SEEN}
     assert isinstance(views["check"], OfflineServiceView)
     assert views["provider"] is views["check"]
+
+
+@MOUNTS
+def test_the_view_s_action_is_the_tool_s_name(mount: Any) -> None:
+    mount(User.objects.create(username="member-of-7"), _request("7"), ACTION_SPEC)
+    assert ("action", "club_name") in _SEEN
+
+
+@MOUNTS
+def test_a_call_without_the_header_or_a_request_is_refused_not_raised(mount: Any) -> None:
+    user = User.objects.create(username="member-of-7")
+    for request in (RequestFactory().get("/mcp/"), None):
+        with pytest.raises(NotPermitted, match="Not a member of this club."):
+            mount(user, request)
+
+
+def test_action_overrides_the_call_s_action() -> None:
+    user = User.objects.create(username="u")
+    view = offline_view(action="fixed")(user=user, call_context={"action": "club_name"})
+    assert view.action == "fixed"
 
 
 def test_the_view_carries_the_principal_the_action_and_the_call_s_request() -> None:

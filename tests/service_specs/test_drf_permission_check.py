@@ -8,6 +8,7 @@ from django.contrib.auth.models import AnonymousUser, User
 from django.http import HttpRequest
 from django.test import RequestFactory
 from django_service_specs import (
+    AllOf,
     Parameter,
     Parameters,
     SelectorKind,
@@ -507,6 +508,16 @@ class TestADenialCarriesItsStage:
             "Only row seven.",
             "not_seven",
         )
+
+    def test_inside_a_combinator_the_check_is_the_drf_check_itself(self) -> None:
+        inner = DRFPermissionCheck([_OnlySeven])
+        spec = ServiceSpec(service=_create, permissions=(AllOf(inner),))
+
+        with pytest.raises(DRFPermissionCheckDenied) as refused:
+            dispatch(spec, principal=AnonymousUser(), arguments={})
+
+        assert refused.value.check is inner
+        assert refused.value.stage == "caller"
 
     def test_an_object_level_refusal_is_the_target_stage(self) -> None:
         post = Post.objects.create(title="t")

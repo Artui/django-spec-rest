@@ -9,6 +9,7 @@ from django.http import HttpRequest
 from django_service_specs.pool.resolve_callable_kwargs import resolve_callable_kwargs
 
 from django_spec_rest.service_specs.build_offline_context import build_offline_context
+from django_spec_rest.service_specs.utils import offline_action
 from django_spec_rest.types.offline_service_view import OfflineServiceView
 
 _OFFERED = frozenset({"user", "request"})
@@ -28,7 +29,10 @@ def offline_view(
     server supplies the captures itself. This returns the resolver that builds
     that view once per call, and it is passed unchanged to every tool mount:
 
-        view = offline_view(kwargs=lambda *, request: {"club_pk": request.headers["X-Club"]})
+        def club(*, request):
+            return {} if request is None else {"club_pk": request.headers.get("X-Club")}
+
+        view = offline_view(kwargs=club)
 
         # django-spec-mcp: a pool seed of the mount
         pool_seeds = PoolSeeds().extend(view=view)
@@ -37,15 +41,21 @@ def offline_view(
         def call_seeds(self, *, ctx, tool_name):
             return {"view": view}
 
-    The resolver declares ``user`` and ``request``, so the kernel hands it the
-    principal and the request the call arrived on (``None`` where it arrived on
-    none). ``kwargs`` is called with whichever of those two it declares, and
-    its answer becomes ``view.kwargs``; with no ``kwargs`` the view's
-    ``kwargs`` are empty. The view is
+    The resolver declares ``user``, ``request`` and ``call_context``, so the
+    kernel hands it the principal, the request the call arrived on (``None``
+    where it arrived on none) and the call's context. ``kwargs`` is called
+    with whichever of ``user`` and ``request`` it declares, and its answer
+    becomes ``view.kwargs``; with no ``kwargs`` the view's ``kwargs`` are
+    empty. A seed resolves on every call to every spec on the mount, whether
+    or not the spec reads ``view``, so ``kwargs`` answers a call without the
+    header or the request it looks for rather than raising. The view is
     [`build_offline_context`][django_spec_rest.service_specs.build_offline_context.build_offline_context]'s,
     over the call's request where it is a Django ``HttpRequest`` (so headers
     and the session read as on HTTP), else over an offline one; its
-    ``request.user`` is the principal and its ``action`` is ``action``.
+    ``request.user`` is the principal. Its ``action`` is the call context's
+    ``action``, the tool's name on both mounts, as the view
+    ``DRFPermissionCheck`` builds itself takes it; ``action=`` overrides it
+    for every call.
 
     Registered under ``view``, the value is the call's view at every stage: a
     [`DRFPermissionCheck`][django_spec_rest.service_specs.drf_permission_check.DRFPermissionCheck]
@@ -62,10 +72,11 @@ def offline_view(
     if kwargs is not None:
         _refuse_unfillable(kwargs)
 
-    def resolve(*, user: Any, request: Any = None) -> OfflineServiceView:
+    def resolve(*, user: Any, request: Any = None, call_context: Any = None) -> OfflineServiceView:
         captures = {} if kwargs is None else _captures(kwargs, user, request)
         plain = request if isinstance(request, HttpRequest) else None
-        context = build_offline_context(user, http_request=plain, action=action, kwargs=captures)
+        named = action if action is not None else offline_action(call_context)
+        context = build_offline_context(user, http_request=plain, action=named, kwargs=captures)
         return context.view
 
     return resolve

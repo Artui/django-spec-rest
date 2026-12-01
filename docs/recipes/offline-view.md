@@ -20,17 +20,27 @@ that stand-in view, and the same value serves both mounts.
 ```python
 from django_spec_rest import offline_view
 
-CLUB_VIEW = offline_view(
-    kwargs=lambda *, request: {"club_pk": request.headers["X-Club"]},
-)
+
+def club(*, request):
+    return {} if request is None else {"club_pk": request.headers.get("X-Club")}
+
+
+CLUB_VIEW = offline_view(kwargs=club)
 ```
 
 `kwargs` is called once per call. It is handed whichever of `user` (the
 principal) and `request` (the Django request the call arrived on, `None` where
-there is none) it declares, and its answer becomes `view.kwargs`. Pass
-`action="..."` for a class branching on `view.action`. The view's `request` is
-a DRF `Request` over the call's request, so headers and the session read as on
-HTTP, and its `user` is the principal.
+there is none) it declares, and its answer becomes `view.kwargs`. A
+registered seed resolves on every call to every spec on the mount, whether or
+not the spec reads `view`, so `kwargs` answers a call without the header, or
+with no request, rather than raising: here the permission class then refuses,
+and a spec that never reads the view is not stopped.
+
+`view.action` is the call's action, which both mounts set to the tool's name,
+as on the view `DRFPermissionCheck` builds itself; `action="..."` overrides it
+for every call. The view's `request` is a DRF `Request` over the call's
+request, so headers and the session read as on HTTP, and its `user` is the
+principal.
 
 `offline_view` refuses an async `kwargs`, and one requiring any other name,
 when it is built: a seed resolver sees no other seed, so nothing could fill it.

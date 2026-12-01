@@ -41,8 +41,9 @@ DRF's `get_permissions` does:
 
 Each refusal is the kernel's `NotPermitted` as well, so a caller of the
 kernel's `dispatch` catches it by the kernel's class. A class answering
-`False` is also the kernel's `PermissionCheckDenied`, carrying the check, the
-spec and the `stage` the kernel would set: `"caller"` from `has_permission`,
+`False` is also the kernel's `PermissionCheckDenied`, carrying the
+`DRFPermissionCheck` itself as its `check` (inside a combinator too), the spec
+and the `stage` the kernel would set: `"caller"` from `has_permission`,
 `"target"` from `has_object_permission`. A tool transport ends a run on a
 denial about a row, and may hand one about the caller back to the model; a
 refusal a class raises itself carries no stage, as the kernel leaves one.

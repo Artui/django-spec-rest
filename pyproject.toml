@@ -92,6 +92,8 @@ dependencies = [
     # 0.36.0 adds ``route_captures``, which keeps a capture named like a field off
     # the arguments, and the project field schema registry the adapters default to.
     # 0.38.0 adds ``string_lengths``, which spells a CharField's lengths.
+    # 0.39.0 adds ``PermissionCheckDenied.stage`` and ``DenialStage``, which the
+    # DRF check's denials carry, and ``UntypedProviderWarning``, an error in the suite.
     "django-service-specs>=0.39.0",
 ]
 

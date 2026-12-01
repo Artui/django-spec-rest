@@ -18,7 +18,9 @@ carries; releases up to 0.62.0 are in
   off REST needs the captures a route would have made. `offline_view(kwargs=..., action=None)`
   returns a seed resolver building an `OfflineServiceView` once per call: `kwargs` is called
   with whichever of `user` and `request` it declares, and its answer is the view's `kwargs`,
-  over the call's Django request where there is one. Register it unchanged as
+  over the call's Django request where there is one; its `action` is the call's (the tool's
+  name on both mounts) unless `action=` names one. It resolves on every call to every spec on
+  the mount, so `kwargs` should answer a call without what it reads. Register it unchanged as
   django-spec-mcp's `view` pool seed and as a django-spec-agents `call_seeds` entry.
   `DRFPermissionCheck` asks against it as it is, and a provider declaring `view` is handed the
   same object. An async `kwargs`, or one requiring a name no call fills, is refused when it is
@@ -28,7 +30,7 @@ carries; releases up to 0.62.0 are in
   `False` now raises `DRFPermissionCheckDenied` (in place of `DRFNotPermitted`), or
   `DRFPermissionCheckNotAuthenticated` (in place of `DRFNotAuthenticated`) for a caller nobody
   authenticated. Each is the kernel's `PermissionCheckDenied` as well as the class it replaces,
-  with `check`, `spec` and `stage`: `"caller"` from `has_permission`, `"target"` from
+  with `check` (the `DRFPermissionCheck` itself, inside a combinator too), `spec` and `stage`: `"caller"` from `has_permission`, `"target"` from
   `has_object_permission`. A transport reading the stage can tell a denial about the caller
   from one about a row. The message, code and status are unchanged (403, or 401 with the
   authenticator's challenge), and every `except` that caught the old classes still catches

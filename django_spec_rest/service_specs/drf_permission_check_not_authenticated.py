@@ -15,7 +15,7 @@ class DRFPermissionCheckNotAuthenticated(PermissionCheckDenied, DRFNotAuthentica
     What
     [`DRFPermissionCheck`][django_spec_rest.service_specs.drf_permission_check.DRFPermissionCheck]
     raises where the request's authenticators recognised nobody, carrying the
-    ``check``, ``spec`` and ``stage`` the kernel sets on its own denial, as
+    ``check``, ``spec`` and ``stage``, as
     [`DRFPermissionCheckDenied`][django_spec_rest.service_specs.drf_permission_check_denied.DRFPermissionCheckDenied]
     does. Otherwise it is the
     [`DRFNotAuthenticated`][django_spec_rest.service_specs.drf_not_authenticated.DRFNotAuthenticated]
