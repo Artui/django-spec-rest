@@ -430,6 +430,8 @@
       
         
       
+        
+      
     
     
     
@@ -719,6 +721,34 @@
     
   
     Calling a spec off HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../offline-view/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A stand-in view for MCP and agents
   
 
     
@@ -1156,11 +1186,13 @@ DRF's <code>get_permissions</code> does:</p>
 <ul>
 <li><strong><code>has_permission</code></strong> against the request and view the call carries. A
   refusal is decided as DRF's view decides it: for a caller the request's
-  authenticators did not recognise, <code>DRFNotAuthenticated</code>, which DRF answers
-  401 with the first authenticator's challenge, or 403 where it sends none;
-  for anyone else, <code>DRFNotPermitted</code> with that class's own <code>message</code> and
-  <code>code</code>, which DRF answers 403. A class raising DRF's <code>NotAuthenticated</code>
-  itself leaves as <code>DRFNotAuthenticated</code> too.</li>
+  authenticators did not recognise, <code>DRFPermissionCheckNotAuthenticated</code> (a
+  <code>DRFNotAuthenticated</code>), which DRF answers 401 with the first
+  authenticator's challenge, or 403 where it sends none; for anyone else,
+  <code>DRFPermissionCheckDenied</code> (a <code>DRFNotPermitted</code>) with that class's own
+  <code>message</code> and <code>code</code>, which DRF answers 403. A class raising DRF's
+  <code>NotAuthenticated</code> itself leaves as <code>DRFNotAuthenticated</code>, and its
+  <code>PermissionDenied</code> as <code>DRFNotPermitted</code>.</li>
 <li><strong><code>has_object_permission</code></strong> of the row a write targets or a retrieve finds,
   when it is a model instance.</li>
 <li>The kernel's question about a set (a bulk call, a collection, a create)
@@ -1168,7 +1200,13 @@ DRF's <code>get_permissions</code> does:</p>
   already run.</li>
 </ul>
 <p>Each refusal is the kernel's <code>NotPermitted</code> as well, so a caller of the
-kernel's <code>dispatch</code> catches it by the kernel's class.</p>
+kernel's <code>dispatch</code> catches it by the kernel's class. A class answering
+<code>False</code> is also the kernel's <code>PermissionCheckDenied</code>, carrying the
+<code>DRFPermissionCheck</code> itself as its <code>check</code> (inside a combinator too), the spec
+and the <code>stage</code> the kernel would set: <code>"caller"</code> from <code>has_permission</code>,
+<code>"target"</code> from <code>has_object_permission</code>. A tool transport ends a run on a
+denial about a row, and may hand one about the caller back to the model; a
+refusal a class raises itself carries no stage, as the kernel leaves one.</p>
 <p>A kernel <code>PermissionCheck</code> on the spec is decided by the same rule over HTTP.
 The kernel marks a declared check's denial as <code>PermissionCheckDenied</code>, at the
 class-level check and at the one asked of the row the spec's lookup finds, so
@@ -1203,6 +1241,9 @@ on the offline view's <code>kwargs</code> before asking:</p>
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">dispatch</span><span class="p">(</span><span class="n">SEND_SPEC</span><span class="p">,</span> <span class="n">principal</span><span class="o">=</span><span class="n">AnonymousUser</span><span class="p">(),</span> <span class="n">arguments</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;pk&quot;</span><span class="p">:</span> <span class="n">invoice</span><span class="o">.</span><span class="n">pk</span><span class="p">})</span>  <span class="c1"># NotPermitted</span>
 </span></code></pre></div>
 <p>The example project asserts both, and the 403 over HTTP.</p>
+<p>Where the capture is the server's rather than an argument (a header, the
+caller's session), register a stand-in view instead: see
+<a href="../offline-view/">A stand-in view for MCP and agents</a>.</p>
 <h2 id="a-nested-selector-declares-none">A nested selector declares none<a class="headerlink" href="#a-nested-selector-declares-none" title="Permanent link">&para;</a></h2>
 <p>The specs on <code>instance_selector_spec</code>, <code>collection_selector_spec</code> and
 <code>output_selector_spec</code> are never asked for their permissions: the spec being

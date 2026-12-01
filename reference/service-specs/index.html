@@ -428,6 +428,8 @@
       
         
       
+        
+      
     
     
     
@@ -639,6 +641,34 @@
     
   
     Calling a spec off HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../recipes/offline-view/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A stand-in view for MCP and agents
   
 
     
@@ -1217,6 +1247,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_spec_rest.service_specs.drf_permission_check_denied.DRFPermissionCheckDenied" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DRFPermissionCheckDenied
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_spec_rest.service_specs.drf_permission_check_not_authenticated.DRFPermissionCheckNotAuthenticated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DRFPermissionCheckNotAuthenticated
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#django_spec_rest.service_specs.drf_principal_unavailable.DRFPrincipalUnavailable" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1348,6 +1400,17 @@
     <span class="md-ellipsis">
       
         build_offline_context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_spec_rest.service_specs.offline_view.offline_view" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        offline_view
       
     </span>
   </a>
@@ -1736,6 +1799,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_spec_rest.service_specs.drf_permission_check_denied.DRFPermissionCheckDenied" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DRFPermissionCheckDenied
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_spec_rest.service_specs.drf_permission_check_not_authenticated.DRFPermissionCheckNotAuthenticated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DRFPermissionCheckNotAuthenticated
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#django_spec_rest.service_specs.drf_principal_unavailable.DRFPrincipalUnavailable" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1874,6 +1959,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_spec_rest.service_specs.offline_view.offline_view" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        offline_view
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#django_spec_rest.service_specs.renderable_serializer_class.renderable_serializer_class" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1914,7 +2010,7 @@
 and its <code>permissions</code>. This page is the adapters that fill them, the DRF
 refusal classes the kernel's refusals become, and the helpers a caller off
 HTTP uses to give a serializer the context it reads.</p>
-<p>Of these, only <code>base_serializer_context</code>, <code>build_offline_context</code> and
+<p>Of these, only <code>base_serializer_context</code>, <code>build_offline_context</code>, <code>offline_view</code> and
 <code>renderable_serializer_class</code> are exported from the package root; import each from
 its leaf module:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">django_spec_rest.service_specs.drf_permission_check</span><span class="w"> </span><span class="kn">import</span> <span class="n">DRFPermissionCheck</span>
@@ -2560,13 +2656,16 @@ request and view the call carries, else the offline pair
 builds for the principal. The first refusal
 raises what DRF's view raises for it,
 <a class="autorefs autorefs-internal" title="permission_denied" href="#django_spec_rest.service_specs.permission_denied.permission_denied"><code>permission_denied</code></a>'s
-answer for the request asked: the dual-base
-<a class="autorefs autorefs-internal" title="DRFNotAuthenticated" href="#django_spec_rest.service_specs.drf_not_authenticated.DRFNotAuthenticated"><code>DRFNotAuthenticated</code></a>
+answer for the request asked, as the kernel's <code>PermissionCheckDenied</code>
+too:
+<a class="autorefs autorefs-internal" title="DRFPermissionCheckNotAuthenticated" href="#django_spec_rest.service_specs.drf_permission_check_not_authenticated.DRFPermissionCheckNotAuthenticated"><code>DRFPermissionCheckNotAuthenticated</code></a>
 for a caller the request's authenticators did not recognise, else
-<a class="autorefs autorefs-internal" title="DRFNotPermitted" href="#django_spec_rest.service_specs.drf_not_permitted.DRFNotPermitted"><code>DRFNotPermitted</code></a>
+<a class="autorefs autorefs-internal" title="DRFPermissionCheckDenied" href="#django_spec_rest.service_specs.drf_permission_check_denied.DRFPermissionCheckDenied"><code>DRFPermissionCheckDenied</code></a>
 with that class's own <code>message</code> and <code>code</code>, so a client is told what
 a DRF view would have told it; returning <code>False</code> instead would leave the
-kernel to raise its own class with the generic wording. A class that
+kernel to raise its own class with the generic wording. Each carries this
+check, the spec and the kernel's <code>stage</code>: <code>"caller"</code> from
+<code>has_permission</code>, <code>"target"</code> from <code>has_object_permission</code>. A class that
 raises its own refusal is asked inside
 <a class="autorefs autorefs-internal" title="translate_drf_refusals" href="#django_spec_rest.service_specs.translate_drf_refusals.translate_drf_refusals"><code>translate_drf_refusals</code></a>,
 so DRF's <code>PermissionDenied</code> leaves as that <code>DRFNotPermitted</code> with the
@@ -2952,6 +3051,125 @@ nobody signed in, which the kernel's generic denial does not say
 sets <code>message</code>: test_a_message_given_is_the_kernel_s fails without it.
 DRF's sets <code>detail</code> with the <code>code</code> given, which the kernel's
 <code>super()</code> chain never passes: test_a_code_given_is_kept fails without it.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="django_spec_rest.service_specs.drf_permission_check_denied.DRFPermissionCheckDenied" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">DRFPermissionCheckDenied</span>
+
+
+<a href="#django_spec_rest.service_specs.drf_permission_check_denied.DRFPermissionCheckDenied" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-external" title="django_service_specs.authorization.permission_check_denied.PermissionCheckDenied" href="https://artui.github.io/django-service-specs/reference/#django_service_specs.authorization.permission_check_denied.PermissionCheckDenied">PermissionCheckDenied</a></code>, <code><a class="autorefs autorefs-internal" title="DRFNotPermitted (django_spec_rest.service_specs.drf_not_permitted.DRFNotPermitted)" href="#django_spec_rest.service_specs.drf_not_permitted.DRFNotPermitted">DRFNotPermitted</a></code></p>
+
+
+
+        <p>A DRF permission class answered <code>False</code>: the kernel's <code>PermissionCheckDenied</code>, 403.</p>
+<p>What
+<a class="autorefs autorefs-internal" title="DRFPermissionCheck" href="#django_spec_rest.service_specs.drf_permission_check.DRFPermissionCheck"><code>DRFPermissionCheck</code></a>
+raises for a class refusing a caller who is signed in or could not have
+been, so a transport reading the kernel's <code>stage</code> tells a denial about
+the caller (<code>"caller"</code>, from <code>has_permission</code>) from one about a row
+(<code>"target"</code>, from <code>has_object_permission</code>). <code>spec</code> is the spec it
+was asked about, as on the kernel's own denial, and <code>check</code> is that
+<code>DRFPermissionCheck</code> itself, even inside a combinator such as <code>AllOf</code>,
+where the kernel's own denial names the combinator.</p>
+<p>Otherwise it is the
+<a class="autorefs autorefs-internal" title="DRFNotPermitted" href="#django_spec_rest.service_specs.drf_not_permitted.DRFNotPermitted"><code>DRFNotPermitted</code></a>
+this package raised before: the permission class's own <code>message</code> and
+<code>code</code>, and DRF's 403. Only <code>DRFNotPermitted</code>'s <code>__init__</code> runs,
+since the kernel's would take the check's message for the class's.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="django_spec_rest.service_specs.drf_permission_check_not_authenticated.DRFPermissionCheckNotAuthenticated" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">DRFPermissionCheckNotAuthenticated</span>
+
+
+<a href="#django_spec_rest.service_specs.drf_permission_check_not_authenticated.DRFPermissionCheckNotAuthenticated" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-external" title="django_service_specs.authorization.permission_check_denied.PermissionCheckDenied" href="https://artui.github.io/django-service-specs/reference/#django_service_specs.authorization.permission_check_denied.PermissionCheckDenied">PermissionCheckDenied</a></code>, <code><a class="autorefs autorefs-internal" title="DRFNotAuthenticated (django_spec_rest.service_specs.drf_not_authenticated.DRFNotAuthenticated)" href="#django_spec_rest.service_specs.drf_not_authenticated.DRFNotAuthenticated">DRFNotAuthenticated</a></code></p>
+
+
+
+        <p>A DRF permission class refused a caller nobody authenticated: <code>PermissionCheckDenied</code>, 401.</p>
+<p>What
+<a class="autorefs autorefs-internal" title="DRFPermissionCheck" href="#django_spec_rest.service_specs.drf_permission_check.DRFPermissionCheck"><code>DRFPermissionCheck</code></a>
+raises where the request's authenticators recognised nobody, carrying the
+<code>check</code>, <code>spec</code> and <code>stage</code>, as
+<a class="autorefs autorefs-internal" title="DRFPermissionCheckDenied" href="#django_spec_rest.service_specs.drf_permission_check_denied.DRFPermissionCheckDenied"><code>DRFPermissionCheckDenied</code></a>
+does. Otherwise it is the
+<a class="autorefs autorefs-internal" title="DRFNotAuthenticated" href="#django_spec_rest.service_specs.drf_not_authenticated.DRFNotAuthenticated"><code>DRFNotAuthenticated</code></a>
+this package raised before: DRF's wording, and the 401 with the first
+authenticator's challenge. Only <code>DRFNotAuthenticated</code>'s <code>__init__</code> runs.</p>
 
 
 
@@ -3684,6 +3902,91 @@ authoritative, so a caller can pass both unconditionally.</p>
             <td>
               <div class="doc-md-description">
                 <p>to hand to <code>dispatch</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="django_spec_rest.service_specs.offline_view.offline_view" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">offline_view</span>
+
+
+<a href="#django_spec_rest.service_specs.offline_view.offline_view" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">offline_view</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">action</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">OfflineServiceView</span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>A seed resolver for the stand-in DRF view a spec is asked against off REST.</p>
+<p>A spec written for DRF reads a view: a permission class reads
+<code>view.kwargs["club_pk"]</code> in <code>has_permission</code>, and a <code>kwargs</code> provider
+declares <code>(view, request)</code>. Off REST no URLconf captured anything, so the
+server supplies the captures itself. This returns the resolver that builds
+that view once per call, and it is passed unchanged to every tool mount:</p>
+<div class="language-text highlight"><pre><span></span><code>def club(*, request):
+    return {} if request is None else {&quot;club_pk&quot;: request.headers.get(&quot;X-Club&quot;)}
+
+view = offline_view(kwargs=club)
+
+# django-spec-mcp: a pool seed of the mount
+pool_seeds = PoolSeeds().extend(view=view)
+
+# django-spec-agents: a call seed of the toolset
+def call_seeds(self, *, ctx, tool_name):
+    return {&quot;view&quot;: view}
+</code></pre></div>
+<p>The resolver declares <code>user</code>, <code>request</code> and <code>call_context</code>, so the
+kernel hands it the principal, the request the call arrived on (<code>None</code>
+where it arrived on none) and the call's context. <code>kwargs</code> is called
+with whichever of <code>user</code> and <code>request</code> it declares, and its answer
+becomes <code>view.kwargs</code>; with no <code>kwargs</code> the view's <code>kwargs</code> are
+empty. A seed resolves on every call to every spec on the mount, whether
+or not the spec reads <code>view</code>, so <code>kwargs</code> answers a call without the
+header or the request it looks for rather than raising. The view is
+<a class="autorefs autorefs-internal" title="build_offline_context" href="#django_spec_rest.service_specs.build_offline_context.build_offline_context"><code>build_offline_context</code></a>'s,
+over the call's request where it is a Django <code>HttpRequest</code> (so headers
+and the session read as on HTTP), else over an offline one; its
+<code>request.user</code> is the principal. Its <code>action</code> is the call context's
+<code>action</code>, the tool's name on both mounts, as the view
+<code>DRFPermissionCheck</code> builds itself takes it; <code>action=</code> overrides it
+for every call.</p>
+<p>Registered under <code>view</code>, the value is the call's view at every stage: a
+<a class="autorefs autorefs-internal" title="DRFPermissionCheck" href="#django_spec_rest.service_specs.drf_permission_check.DRFPermissionCheck"><code>DRFPermissionCheck</code></a>
+asks its classes against it as it is (its <code>kwargs</code> are not refilled from
+<code>route_reads</code>), and a provider declaring <code>view</code> is handed the same
+object. A seed resolver sees no other seed, so <code>kwargs</code> may declare only
+<code>user</code> and <code>request</code>.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="django.core.exceptions.ImproperlyConfigured">ImproperlyConfigured</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>kwargs</code> is async, or declares a parameter
+without a default other than <code>user</code> and <code>request</code>, which no
+call could fill.</p>
               </div>
             </td>
           </tr>
