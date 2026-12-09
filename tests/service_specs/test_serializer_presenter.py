@@ -126,7 +126,7 @@ def test_output_reads_order_types_formats_labels_and_presence() -> None:
         "at": ("string", "date-time", False, None, True),
         "on": ("string", "date", False, None, True),
         "when": ("string", None, False, None, True),
-        "lasts": ("string", None, False, None, True),
+        "lasts": ("string", "duration", False, None, True),
         "uid": ("string", None, False, None, True),
         "email": ("string", None, False, None, True),
         "active": ("boolean", None, False, None, True),

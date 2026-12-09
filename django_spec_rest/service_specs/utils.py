@@ -50,7 +50,7 @@ _SCALARS: tuple[tuple[type[serializers.Field], str, str | None], ...] = (
     (serializers.DateField, "string", "date"),
     # Each parses a string, in a format the kernel has no name for.
     (serializers.TimeField, "string", None),
-    (serializers.DurationField, "string", None),
+    (serializers.DurationField, "string", "duration"),
     (serializers.UUIDField, "string", None),
     # Email, URL, Slug, Regex and IPAddress all subclass CharField.
     (serializers.CharField, "string", None),

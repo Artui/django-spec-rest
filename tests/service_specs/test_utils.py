@@ -106,7 +106,7 @@ def test_anything_but_a_serializer_class_or_a_dataclass_is_refused(declaration: 
         pytest.param(serializers.DateTimeField(), "string", "date-time", id="date-time"),
         pytest.param(serializers.DateField(), "string", "date", id="date"),
         pytest.param(serializers.TimeField(), "string", None, id="time"),
-        pytest.param(serializers.DurationField(), "string", None, id="duration"),
+        pytest.param(serializers.DurationField(), "string", "duration", id="duration"),
         pytest.param(serializers.UUIDField(), "string", None, id="uuid"),
         pytest.param(serializers.EmailField(), "string", None, id="email"),
         pytest.param(serializers.URLField(), "string", None, id="url"),

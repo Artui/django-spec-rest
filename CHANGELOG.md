@@ -11,6 +11,12 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+### Changed
+
+- **A `serializers.DurationField` advertises `format: duration`**, as a parameter and as an output
+  field, agreeing with the kernel's timedelta scalar. DRF still writes the value as
+  `HH:MM:SS`.
+
 ## [0.18.0] — 2026-12-01
 
 ### Added
