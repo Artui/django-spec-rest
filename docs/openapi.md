@@ -215,7 +215,11 @@ call `enable_openapi()` again after the reload.
   `PermissionDeniedSerializer` and `NotAuthenticatedSerializer` are the
   components, and yours to declare.
 - **A `filter_set`'s query parameters**, on a list operation, are the kernel's
-  `filter_set_parameters`.
+  `filter_set_parameters`, read under the `rest` stamp as a call is: a filter the
+  FilterSet's `filters_for_call` leaves out of a `rest` call is neither offered
+  nor admitted, so the document leaves it out, it types no route capture, and a
+  list whose every filter is left out earns no 400 for them. The stamp carries
+  no request, so a declaration reads `call_transport`, never the request.
 - **A route capture's type** is drf-spectacular's where it finds one: a
   converter or a regex on the path, or the view's model, which it reads off
   `queryset`. A spec viewset with no `queryset` gives it no model off `list`,

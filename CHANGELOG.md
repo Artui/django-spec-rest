@@ -11,6 +11,23 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+### Changed
+
+- **The kernel floor is `django-service-specs>=0.41.0`**, which declares a FilterSet's filters
+  per call: a FilterSet's `filters_for_call` classmethod names the filters a call may send.
+
+### Fixed
+
+- **The OpenAPI document offers only the filters a `rest` call admits.** A list's query
+  parameters, the 400 a list documents for its parameters and the type a declared read gives a
+  route capture were read from every filter of `base_filters`, so a filter the FilterSet's
+  `filters_for_call` leaves out of a `rest` call was still documented. Each is now read under
+  the `rest` stamp, as a call is.
+- **A target lookup drops a filter left out of a `rest` call, as a list does.** A service
+  whose `instance_selector_spec` carries such a FilterSet read the filter's key off the query
+  string and answered 400 "Unknown argument."; a list dropped the same key unseen, as it drops
+  any key the spec does not declare. Both now drop it.
+
 ## [0.18.0] — 2026-12-01
 
 ### Added

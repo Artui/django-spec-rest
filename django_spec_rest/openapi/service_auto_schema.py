@@ -166,7 +166,9 @@ class ServiceAutoSchema(AutoSchema):
       ``400`` always, since the discriminator may refuse
       (``_discriminated_responses``).
     - **A FilterSet's query parameters** are the kernel's
-      ``filter_set_parameters``, on a list operation only.
+      ``filter_set_parameters``, on a list operation only, read under the
+      ``rest`` stamp: a filter its ``filters_for_call`` leaves out of a ``rest``
+      call is not offered, nor does it type a path capture (``_call_context``).
     - **A viewset method answered 405 for want of a spec** is no operation:
       the schema leaves out what ``Allow`` leaves out (``is_excluded``).
 
@@ -250,9 +252,7 @@ class ServiceAutoSchema(AutoSchema):
     def _caller_schema(self, spec: KernelServiceSpec) -> dict[str, Any]:
         """What a caller sends ``spec`` as an object: the kernel's, less this transport's."""
         target = spec.target_selector_spec()
-        call_context = build_call_context(
-            REST_TRANSPORT, view=self.view, action=getattr(self.view, "action", None)
-        )
+        call_context = self._call_context()
         captured, _ = route_captures(spec, self._route_captures(), call_context=call_context)
         return _without(
             spec_caller_input_schema(
@@ -261,7 +261,18 @@ class ServiceAutoSchema(AutoSchema):
                 unknown_arguments=UNKNOWN_ARGUMENTS,
                 call_context=call_context,
             ),
-            (target.parameters().names() if target is not None else frozenset()) | captured,
+            (
+                target.parameters(call_context=call_context).names()
+                if target is not None
+                else frozenset()
+            )
+            | captured,
+        )
+
+    def _call_context(self) -> dict[str, Any]:
+        """The ``rest`` stamp the document is read under: no request, as no caller is in hand."""
+        return build_call_context(
+            REST_TRANSPORT, view=self.view, action=getattr(self.view, "action", None)
         )
 
     def _discriminated_request_body(self, action: DiscriminatedAction) -> Any:
@@ -381,7 +392,7 @@ class ServiceAutoSchema(AutoSchema):
             responses = {200: self._kernel_rows(spec, spec.presenter)}
         else:
             responses = {200: super().get_response_serializers()}
-        if spec.parameters():
+        if spec.parameters(call_context=self._call_context()):
             responses[400] = self._validation_errors_response()
         responses.update(self._caller_refusals(spec))
         if self.documents_service_error(spec):
@@ -567,7 +578,7 @@ class ServiceAutoSchema(AutoSchema):
         """Each path variable's parameter: drf-spectacular's, or the read a spec declares for it."""
         if get_view_model(self.view, emit_warnings=False) is not None:
             return super()._resolve_path_parameters(variables)
-        reads = _route_reads(self.view)
+        reads = _route_reads(self.view, self._call_context())
         captures = self._route_captures()
         declared = {
             variable: reads[name]
@@ -599,14 +610,17 @@ class ServiceAutoSchema(AutoSchema):
         spec = resolve_selector_spec(self.view)
         if spec is None or spec.filter_set is None:
             return parameters
-        return parameters + _kernel_filter_parameters(spec.filter_set)
+        return parameters + _kernel_filter_parameters(spec.filter_set, self._call_context())
 
 
-def _route_reads(view: Any) -> dict[str, Parameter]:
+def _route_reads(view: Any, call_context: dict[str, Any]) -> dict[str, Parameter]:
     """The reads the operation's spec declares, by name: those a route capture may fill."""
     selector = resolve_selector_spec(view)
     if selector is not None:
-        return {parameter.name: parameter for parameter in selector.parameters().items}
+        return {
+            parameter.name: parameter
+            for parameter in selector.parameters(call_context=call_context).items
+        }
     service = resolve_service_spec(view)
     action = resolve_discriminated_action(view)
     served = (
@@ -617,7 +631,7 @@ def _route_reads(view: Any) -> dict[str, Parameter]:
     reads: dict[str, Parameter] = {}
     for spec in served:
         target = spec.target_selector_spec()
-        found = () if target is None else target.parameters().items
+        found = () if target is None else target.parameters(call_context=call_context).items
         for parameter in {p.name: p for p in (*found, *spec.reads.items)}.values():
             reads.setdefault(parameter.name, parameter)
     return reads
@@ -755,9 +769,9 @@ def _file_body(status: int, file: FilePresenter) -> dict[Any, Any]:
     return {(status, file.content_type): OpenApiResponse(response=_BINARY)}
 
 
-def _kernel_filter_parameters(filter_set: Any) -> list[Any]:
-    """A FilterSet's OpenAPI query parameters, as the kernel reads its filters."""
-    parameters = filter_set_parameters(filter_set)
+def _kernel_filter_parameters(filter_set: Any, call_context: dict[str, Any]) -> list[Any]:
+    """The query parameters of the filters a FilterSet declares to the call, as the kernel reads."""
+    parameters = filter_set_parameters(filter_set, call_context=call_context)
     properties = parameters_schema(parameters, unknown_arguments=UNKNOWN_ARGUMENTS)["properties"]
     documented: list[Any] = []
     for parameter in parameters:

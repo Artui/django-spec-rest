@@ -94,7 +94,7 @@ def kernel_arguments(
         if server and isinstance(body, list):
             body = [{**row, **server} if isinstance(row, Mapping) else row for row in body]
         return {spec.many_argument: body, **coerce_flat(parameters, route)}, None
-    reads = _target_reads(spec)
+    reads = _target_reads(spec, call_context)
     scope = {
         **{
             name: value
@@ -140,12 +140,12 @@ def _validator_body(body: Any, put: Mapping[str, Any], dropped: frozenset[str]) 
     return held
 
 
-def _target_reads(spec: KernelServiceSpec) -> Parameters:
-    """The parameters of ``spec``'s target lookup, its reads and its filters, if it has one."""
+def _target_reads(spec: KernelServiceSpec, call_context: dict[str, Any] | None) -> Parameters:
+    """What ``spec``'s target lookup takes for this call: its reads and filters, if it has one."""
     target = spec.target_selector_spec()
     if target is None:
         return Parameters()
-    return target.parameters()
+    return target.parameters(call_context=call_context)
 
 
 def _checked_boxes(parameters: Parameters, flat: Mapping[str, Any]) -> dict[str, Any]:
