@@ -106,7 +106,7 @@ def test_anything_but_a_serializer_class_or_a_dataclass_is_refused(declaration: 
         pytest.param(serializers.DateTimeField(), "string", "date-time", id="date-time"),
         pytest.param(serializers.DateField(), "string", "date", id="date"),
         pytest.param(serializers.TimeField(), "string", None, id="time"),
-        pytest.param(serializers.DurationField(), "string", None, id="duration"),
+        pytest.param(serializers.DurationField(), "string", "duration", id="duration"),
         pytest.param(serializers.UUIDField(), "string", None, id="uuid"),
         pytest.param(serializers.EmailField(), "string", None, id="email"),
         pytest.param(serializers.URLField(), "string", None, id="url"),
@@ -447,6 +447,8 @@ _TWO_PLACES = {"max_digits": 5, "decimal_places": 2}
         ),
         pytest.param(serializers.IntegerField(), " 3 ", id="a-padded-integer"),
         pytest.param(serializers.ChoiceField(choices=[1, 2]), "1", id="an-integer-choice-as-text"),
+        pytest.param(serializers.DurationField(), "1 01:30:00", id="drf-s-own-duration"),
+        pytest.param(serializers.DurationField(), "PT1H30M", id="an-iso-duration"),
     ],
 )
 def test_the_shape_check_passes_what_the_field_takes(field: serializers.Field, value: Any) -> None:

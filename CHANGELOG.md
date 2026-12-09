@@ -11,6 +11,40 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+## [0.19.0] — 2026-12-09
+
+### Changed
+
+- **The kernel floor is `django-service-specs>=0.41.0`**, which declares a FilterSet's filters
+  per call: a FilterSet's `filters_for_call` classmethod names the filters a call may send.
+- **A `serializers.DurationField` parameter advertises `format: duration`**, agreeing with the
+  kernel's timedelta scalar; DRF reads it with Django's `parse_duration`, as the kernel's check
+  does. **An output field advertises it only where DRF writes ISO 8601**, a field declared with
+  `format="iso-8601"` or the `DURATION_FORMAT` setting naming it: by default DRF writes
+  `01:30:00`, which is no ISO 8601 duration. Both ISO spellings arrive with DRF 3.17; before
+  it an output field stays a plain string. The shape check in front of the serializer now
+  reads a duration as the kernel does, so a value neither reads (`"xx"`) is refused with the
+  kernel's "Enter a valid duration." where DRF's own message answered before; one only the
+  kernel reads (`"P1Y"`, which it counts as 365 days) still gets DRF's.
+- **The OpenAPI document gives a `DurationField` `format: duration`** in a request component of
+  its own (`COMPONENT_SPLIT_REQUEST`), and in every component where the field writes ISO 8601. A
+  component a request and a response share keeps a plain string, since DRF writes `01:30:00`.
+
+### Fixed
+
+- **The OpenAPI document offers only the filters a `rest` call admits.** A list's query
+  parameters, the 400 a list documents for its parameters and the type a declared read gives a
+  route capture were read from every filter of `base_filters`, so a filter the FilterSet's
+  `filters_for_call` leaves out of a `rest` call was still documented. Each is now read under
+  the `rest` stamp, as a call is.
+- **A target lookup drops a filter left out of a `rest` call, as a list does.** A service
+  whose `instance_selector_spec` carries such a FilterSet read the filter's key off the query
+  string and answered 400 "Unknown argument."; a list dropped the same key unseen, as it drops
+  any key the spec does not declare. Both now drop it.
+- **A viewset's detail route is refused at mount where only a filter left out of a `rest` call
+  reads its lookup capture.** It mounted, and a `GET` answered with a row the capture never
+  narrowed. The check now asks the row lookup's reads under the `rest` stamp.
+
 ## [0.18.0] — 2026-12-01
 
 ### Added
@@ -1223,7 +1257,8 @@ lists each with what a project rewrites.
 - **The package is no longer a Django app.** It has no models, migrations,
   templates, static files or URLs, so it needs no `INSTALLED_APPS` entry.
 
-[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/Artui/django-spec-rest/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Artui/django-spec-rest/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/Artui/django-spec-rest/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/Artui/django-spec-rest/compare/v0.15.1...v0.16.0

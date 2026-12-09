@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
+import datetime
 import decimal
 from types import MappingProxyType, SimpleNamespace
 from typing import Any
@@ -25,6 +26,7 @@ from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.field_audience import FieldAudience
 from django_service_specs.types.selector_kind import SelectorKind
 from rest_framework import serializers
+from rest_framework.settings import api_settings
 
 from django_spec_rest.service_specs.build_offline_context import build_offline_context
 from django_spec_rest.service_specs.serializer_presenter import SerializerPresenter
@@ -884,3 +886,42 @@ def test_an_offline_pair_is_built_for_its_own_django_request_within_one_edge_cal
         EDGE_CALL.reset(token)
 
     assert (first["request_seen"].path, second["request_seen"].path) == ("/a/", "/b/")
+
+
+_FORMAT_ARGUMENT = "DURATION_FORMAT" in api_settings.defaults
+_from_3_17 = pytest.mark.skipif(not _FORMAT_ARGUMENT, reason="DRF reads no duration format")
+
+
+def _lasts_format(**fields: serializers.DurationField) -> dict[str, str | None]:
+    lasts = type("_Lasts", (serializers.Serializer,), fields)
+    return {field.name: field.format for field in SerializerPresenter(lasts).output()}
+
+
+class TestADurationOutputField:
+    def test_a_plain_field_is_no_duration_as_drf_writes_it(self) -> None:
+        span = datetime.timedelta(hours=1, minutes=30)
+        assert serializers.DurationField().to_representation(span) == "01:30:00"
+        assert _lasts_format(plain=serializers.DurationField()) == {"plain": None}
+
+    @_from_3_17
+    def test_is_a_duration_only_where_drf_writes_iso_8601(self) -> None:
+        span = datetime.timedelta(hours=1, minutes=30)
+        django = serializers.DurationField(format="django")
+        iso = serializers.DurationField(format="iso-8601")
+        assert (django.to_representation(span), iso.to_representation(span)) == (
+            "01:30:00",
+            "P0DT01H30M00S",
+        )
+        assert _lasts_format(django=django, iso=iso) == {"django": None, "iso": "duration"}
+
+    @_from_3_17
+    def test_the_setting_naming_iso_8601_makes_a_plain_field_one(self, settings: Any) -> None:
+        settings.REST_FRAMEWORK = {"DURATION_FORMAT": "ISO-8601"}
+        assert _lasts_format(plain=serializers.DurationField()) == {"plain": "duration"}
+
+    def test_the_setting_is_not_read_where_drf_does_not_read_it(
+        self, settings: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delitem(api_settings.defaults, "DURATION_FORMAT", raising=False)
+        settings.REST_FRAMEWORK = {"DURATION_FORMAT": "iso-8601"}
+        assert _lasts_format(plain=serializers.DurationField()) == {"plain": None}

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import django_filters
 import pytest
 from django.contrib.auth.models import User
 from django.core.exceptions import ImproperlyConfigured
@@ -12,6 +13,7 @@ from django_service_specs import (
     SelectorSpec,
     ServiceSpec,
     Unrestricted,
+    call_transport,
 )
 from rest_framework import serializers
 from rest_framework.decorators import action as drf_action
@@ -20,6 +22,7 @@ from rest_framework.routers import SimpleRouter
 from rest_framework.test import APIRequestFactory, force_authenticate
 
 from django_spec_rest import (
+    REST_TRANSPORT,
     SelectorRetrieveView,
     SelectorViewSet,
     ServiceViewSet,
@@ -163,6 +166,46 @@ class TestACaptureNamingAManySpecSList:
             lookup_url_kwarg="items", action_specs={"destroy": self._rows(many_argument="rows")}
         )
         _mount(viewset, {"delete": "destroy"})
+
+
+class _ByName(django_filters.FilterSet):
+    name = django_filters.CharFilter()
+
+    class Meta:
+        model = Author
+        fields: list[str] = []
+
+
+class _ByNameOffRest(_ByName):
+    @classmethod
+    def filters_for_call(cls, *, call_context: dict[str, Any]) -> tuple[str, ...]:
+        return () if call_transport(call_context) == REST_TRANSPORT else tuple(cls.base_filters)
+
+
+def _by_name(filter_set: type) -> SelectorSpec:
+    return SelectorSpec(
+        kind=SelectorKind.RETRIEVE,
+        selector=lambda: Author.objects.all(),
+        permissions=_OPEN,
+        filter_set=filter_set,
+    )
+
+
+class TestACaptureOnlyAFilterReads:
+    def test_is_refused_where_the_filter_is_left_out_of_a_rest_call(self) -> None:
+        viewset = _viewset(
+            SelectorViewSet,
+            lookup_field="name",
+            action_specs={"retrieve": _by_name(_ByNameOffRest)},
+        )
+        message = _refusal(viewset, {"get": "retrieve"})
+        assert message.startswith("_Notes.retrieve: the router captures the lookup as 'name'")
+
+    def test_mounts_where_the_filter_is_declared_to_rest(self) -> None:
+        viewset = _viewset(
+            SelectorViewSet, lookup_field="name", action_specs={"retrieve": _by_name(_ByName)}
+        )
+        _mount(viewset, {"get": "retrieve"})
 
 
 class TestWhatIsNotAsked:
