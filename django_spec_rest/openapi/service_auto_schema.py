@@ -43,7 +43,7 @@ from drf_spectacular.utils import (
     OpenApiRequest,
     OpenApiResponse,
 )
-from rest_framework.serializers import Serializer
+from rest_framework.serializers import DurationField, Serializer
 from rest_framework.settings import api_settings
 from rest_framework.status import HTTP_204_NO_CONTENT
 
@@ -80,6 +80,7 @@ from django_spec_rest.service_specs.kernel_spec_variant import kernel_spec_varia
 from django_spec_rest.service_specs.renderable_serializer_class import renderable_serializer_class
 from django_spec_rest.service_specs.serializer_presenter import SerializerPresenter
 from django_spec_rest.service_specs.serializer_validator import SerializerValidator
+from django_spec_rest.service_specs.utils import writes_iso_duration
 from django_spec_rest.types.discriminated_action import DiscriminatedAction
 from django_spec_rest.types.rest_transport import REST_TRANSPORT
 from django_spec_rest.views.mutation.utils import status_for_a_body
@@ -552,7 +553,10 @@ class ServiceAutoSchema(AutoSchema):
         """A field a schema rule types as the rule states it, beside the field's own meta."""
         ruled = FieldRules.for_field(field).schema(field)
         if ruled is None:
-            return super()._map_serializer_field(field, direction, *args, **kwargs)
+            mapped = super()._map_serializer_field(field, direction, *args, **kwargs)
+            if isinstance(field, DurationField) and _a_duration(field, direction):
+                return {**mapped, "format": "duration"}
+            return mapped
         return FieldRules.beside(ruled, self._get_serializer_field_meta(field, direction))
 
     def _kernel_rows(self, spec: KernelSelectorSpec, presenter: Presenter) -> Any:
@@ -611,6 +615,12 @@ class ServiceAutoSchema(AutoSchema):
         if spec is None or spec.filter_set is None:
             return parameters
         return parameters + _kernel_filter_parameters(spec.filter_set, self._call_context())
+
+
+def _a_duration(field: DurationField, direction: Any) -> bool:
+    """Whether every direction ``field``'s component serves reads or writes an ISO 8601 duration."""
+    split = spectacular_settings.COMPONENT_SPLIT_REQUEST
+    return writes_iso_duration(field) or (direction == "request" and split)
 
 
 def _route_reads(view: Any, call_context: dict[str, Any]) -> dict[str, Parameter]:

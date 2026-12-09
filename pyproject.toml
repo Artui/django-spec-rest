@@ -94,6 +94,8 @@ dependencies = [
     # 0.38.0 adds ``string_lengths``, which spells a CharField's lengths.
     # 0.39.0 adds ``PermissionCheckDenied.stage`` and ``DenialStage``, which the
     # DRF check's denials carry, and ``UntypedProviderWarning``, an error in the suite.
+    # 0.41.0 declares a FilterSet's filters per call, which the OpenAPI document and a
+    # target lookup ask under the ``rest`` stamp.
     "django-service-specs>=0.41.0",
 ]
 

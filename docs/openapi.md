@@ -220,6 +220,10 @@ call `enable_openapi()` again after the reload.
   nor admitted, so the document leaves it out, it types no route capture, and a
   list whose every filter is left out earns no 400 for them. The stamp carries
   no request, so a declaration reads `call_transport`, never the request.
+- **A `DurationField`** is a `format: duration` string in a request component of its own
+  (`COMPONENT_SPLIT_REQUEST`) and wherever the field writes ISO 8601 (`format="iso-8601"` or the
+  `DURATION_FORMAT` setting). DRF writes `01:30:00` by default, so a component a response shares
+  stays a plain string.
 - **A route capture's type** is drf-spectacular's where it finds one: a
   converter or a regex on the path, or the view's model, which it reads off
   `queryset`. A spec viewset with no `queryset` gives it no model off `list`,
@@ -255,8 +259,8 @@ call `enable_openapi()` again after the reload.
 - **A registry fragment's keywords** are stated by the kernel on the field where
   it can. The kernel states `type`, `items`, `format`, `enum`, `minimum`, `maximum`,
   `minItems`, `maxItems` and `description` on the field, where the field accepts
-  them. Of `format` it keeps only `date-time`, `date`, `decimal` and `uuid`, and
-  drops any other. A keyword the kernel can state but the input field refuses (a
+  them. Of `format` it keeps only `date-time`, `date`, `decimal`, `duration` and
+  `uuid`, and drops any other. A keyword the kernel can state but the input field refuses (a
   `minimum` on a string, say) is dropped. A keyword it cannot state at all goes to
   `json_schema_extra` as written.
 - **A viewset method with no spec behind it** is left out where `Allow` leaves

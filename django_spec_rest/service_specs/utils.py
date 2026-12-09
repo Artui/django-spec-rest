@@ -521,8 +521,11 @@ def field_type(field: serializers.Field) -> tuple[str, str | None]:
 
 
 def writes_iso_duration(field: serializers.DurationField) -> bool:
-    """Whether DRF writes ``field`` as ISO 8601: by default it writes Django's ``01:30:00``."""
-    written = getattr(field, "format", api_settings.user_settings.get("DURATION_FORMAT"))
+    """Whether DRF writes ``field`` in ISO 8601, not its default ``01:30:00`` (always, pre-3.17)."""
+    known = "DURATION_FORMAT" in api_settings.defaults
+    written = getattr(
+        field, "format", api_settings.user_settings.get("DURATION_FORMAT") if known else None
+    )
     return isinstance(written, str) and written.lower() == ISO_8601
 
 

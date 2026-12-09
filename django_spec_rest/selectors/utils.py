@@ -33,12 +33,13 @@ def dispatch_selector_for_spec(view: Any, spec: KernelSelectorSpec) -> Any:
 
 def dispatch_kernel_selector(view: Any, spec: KernelSpec) -> DispatchResult:
     """Run a kernel ``spec`` for a selector view's request, the result whole."""
+    call_context = view_call_context(view, view.request)
     found = dispatch_kernel_spec(
         _viewed(spec),
         view=view,
         request=view.request,
-        call_context=view_call_context(view, view.request),
-        query=kernel_query(view, cast(KernelSelectorSpec, spec), view.request),
+        call_context=call_context,
+        query=kernel_query(view, cast(KernelSelectorSpec, spec), view.request, call_context),
         pool_seeds=view_pool_seeds(view),
     )
     if found.kind == "not_found":
@@ -170,9 +171,11 @@ def drf_query_keys(view: Any) -> frozenset[str]:
     return frozenset(keys)
 
 
-def kernel_query(view: Any, spec: KernelSelectorSpec, request: Request) -> QueryDict:
-    """``request.query_params`` without the keys DRF reads on ``view``, for the kernel."""
-    declared = spec.parameters()
+def kernel_query(
+    view: Any, spec: KernelSelectorSpec, request: Request, call_context: dict[str, Any]
+) -> QueryDict:
+    """``request.query_params`` less the keys DRF reads on ``view`` the call does not declare."""
+    declared = spec.parameters(call_context=call_context)
     query = request.query_params.copy()
     for key in drf_query_keys(view):
         if declared.get(key) is None:

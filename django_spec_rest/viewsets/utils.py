@@ -9,10 +9,12 @@ from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS, PoolSeeds
 from django_service_specs.specs.route_captures import route_captures
 from django_service_specs.specs.selector_spec import SelectorSpec as KernelSelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec as KernelServiceSpec
+from django_service_specs.types.build_call_context import build_call_context
 from django_service_specs.types.selector_kind import SelectorKind
 from rest_framework.exceptions import MethodNotAllowed
 
 from django_spec_rest.types.discriminated_action import DiscriminatedAction
+from django_spec_rest.types.rest_transport import REST_TRANSPORT
 from django_spec_rest.views.mutation.mutation_flow_mixin import MutationFlowMixin
 from django_spec_rest.views.mutation.utils import _ServesRaisedSchema
 from django_spec_rest.views.spec_options import spec_options
@@ -333,7 +335,8 @@ def _validate_lookup_captures(
     for action, spec in _mapped_specs(view_cls, actions):
         route_captures(spec, [capture])
         lookup = _row_lookup(spec)
-        if lookup is not None and lookup.parameters().get(capture) is None:
+        call_context = build_call_context(REST_TRANSPORT, view=view_cls, action=action)
+        if lookup is not None and lookup.parameters(call_context=call_context).get(capture) is None:
             raise ImproperlyConfigured(
                 f"{view_cls.__name__}.{action}: the router captures the lookup as "
                 f"{capture!r} (lookup_url_kwarg, else lookup_field), and the selector "

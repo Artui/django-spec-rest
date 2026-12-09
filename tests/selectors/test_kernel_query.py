@@ -2,8 +2,17 @@ from __future__ import annotations
 
 from typing import Any
 
+import django_filters
 import pytest
-from django_service_specs import Parameter, Parameters, SelectorKind, SelectorSpec, Unrestricted
+from django_service_specs import (
+    Parameter,
+    Parameters,
+    SelectorKind,
+    SelectorSpec,
+    Unrestricted,
+    build_call_context,
+    call_transport,
+)
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.pagination import CursorPagination, LimitOffsetPagination, PageNumberPagination
 from rest_framework.request import Request
@@ -16,7 +25,11 @@ from rest_framework.versioning import (
     URLPathVersioning,
 )
 
+from django_spec_rest import REST_TRANSPORT
 from django_spec_rest.selectors.utils import drf_query_keys, kernel_query
+from tests.testapp.models import Post
+
+_REST = build_call_context(REST_TRANSPORT)
 
 
 class _View:
@@ -94,7 +107,7 @@ def _request(query: str) -> Request:
 def test_kernel_query_drops_drf_s_keys_and_keeps_the_rest() -> None:
     request = _request("page=2&format=json&ordering=-id&q=x&q=y")
     view = _View(PageNumberPagination(), (OrderingFilter,))
-    query = kernel_query(view, _spec(), request)
+    query = kernel_query(view, _spec(), request, _REST)
     assert dict(query.lists()) == {"q": ["x", "y"]}
     # A copy: the paginator and the backends still read the request's own.
     assert request.query_params["page"] == "2"
@@ -105,5 +118,29 @@ def test_a_read_named_like_a_drf_key_is_still_the_spec_s() -> None:
         _View(PageNumberPagination()),
         _spec(Parameter("page", "integer", required=True)),
         _request("page=2&format=json"),
+        _REST,
     )
     assert dict(query.lists()) == {"page": ["2"]}
+
+
+class _PageOffRest(django_filters.FilterSet):
+    page = django_filters.NumberFilter(field_name="views")
+
+    class Meta:
+        model = Post
+        fields: list[str] = []
+
+    @classmethod
+    def filters_for_call(cls, *, call_context: dict[str, Any]) -> tuple[str, ...]:
+        return () if call_transport(call_context) == REST_TRANSPORT else tuple(cls.base_filters)
+
+
+def test_a_filter_named_like_a_drf_key_left_out_of_the_call_is_drf_s() -> None:
+    spec = SelectorSpec(
+        kind=SelectorKind.LIST,
+        selector=lambda **_: Post.objects.all(),
+        permissions=(Unrestricted(),),
+        filter_set=_PageOffRest,
+    )
+    query = kernel_query(_View(PageNumberPagination()), spec, _request("page=2"), _REST)
+    assert dict(query.lists()) == {}

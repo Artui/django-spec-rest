@@ -19,7 +19,13 @@ carries; releases up to 0.62.0 are in
   kernel's timedelta scalar; DRF reads it with Django's `parse_duration`, as the kernel's check
   does. **An output field advertises it only where DRF writes ISO 8601**, a field declared with
   `format="iso-8601"` or the `DURATION_FORMAT` setting naming it: by default DRF writes
-  `01:30:00`, which is no ISO 8601 duration.
+  `01:30:00`, which is no ISO 8601 duration. The shape check in front of the serializer now
+  reads a duration as the kernel does, so a value neither reads (`"xx"`) is refused with the
+  kernel's "Enter a valid duration." where DRF's own message answered before; one only the
+  kernel reads (`"P1Y"`, which it counts as 365 days) still gets DRF's.
+- **The OpenAPI document gives a `DurationField` `format: duration`** in a request component of
+  its own (`COMPONENT_SPLIT_REQUEST`), and in every component where the field writes ISO 8601. A
+  component a request and a response share keeps a plain string, since DRF writes `01:30:00`.
 
 ### Fixed
 
@@ -32,6 +38,9 @@ carries; releases up to 0.62.0 are in
   whose `instance_selector_spec` carries such a FilterSet read the filter's key off the query
   string and answered 400 "Unknown argument."; a list dropped the same key unseen, as it drops
   any key the spec does not declare. Both now drop it.
+- **A viewset's detail route is refused at mount where only a filter left out of a `rest` call
+  reads its lookup capture.** It mounted, and a `GET` answered with a row the capture never
+  narrowed. The check now asks the row lookup's reads under the `rest` stamp.
 
 ## [0.18.0] — 2026-12-01
 
