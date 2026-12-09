@@ -1,4 +1,4 @@
-.PHONY: help init test examples lint lint-fix format format-check type-check deps-bump docs-serve docs-build release-bump release-publish release-publish-prepare release-publish-finalize
+.PHONY: help init test examples lint lint-fix format format-check type-check deps-bump docs-serve docs-build release-bump release-publish release-publish-prepare release-publish-finalize release-check-branch
 
 help:
 	@echo "Available targets:"
@@ -17,6 +17,7 @@ help:
 	@echo "  release-publish  Run the full release flow locally (prepare + uv publish + finalize)"
 	@echo "  release-publish-prepare   CI: extract version, no-op if already released, test, build dist"
 	@echo "  release-publish-finalize  CI: tag, push tag, create GitHub Release with dist attached"
+	@echo "  release-check-branch      Check a release PR's bump. Usage: RELEASE_BRANCH=release/X.Y.Z[-suffix] make release-check-branch"
 
 init:
 	uv sync --all-groups
@@ -84,3 +85,10 @@ release-publish-finalize:
 	@PACKAGE_NAME='$(RELEASE_PACKAGE_NAME)' \
 	VERSION_FILES="$$(printf '$(RELEASE_VERSION_FILES)')" \
 		bash scripts/release-publish.sh finalize
+
+# The branch reaches the script through RELEASE_BRANCH in the environment, never
+# spliced into this recipe: a ref name may hold quotes, `$` or backticks.
+release-check-branch:
+	@PACKAGE_NAME='$(RELEASE_PACKAGE_NAME)' \
+	VERSION_FILES="$$(printf '$(RELEASE_VERSION_FILES)')" \
+		bash scripts/release-publish.sh check-branch

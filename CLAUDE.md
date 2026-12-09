@@ -24,6 +24,7 @@ make format-check   # ruff format --check --diff
 make type-check     # ty check django_spec_rest
 make docs-serve     # live-reload docs at http://localhost:8000 (needs mkdocs.yml)
 make docs-build     # mkdocs build --strict (fails on broken links)
+RELEASE_BRANCH=release/X.Y.Z make release-check-branch  # refuse a release branch whose version file, CHANGELOG heading or tag does not name X.Y.Z
 ```
 
 `make help` lists every target with a one-line description.
@@ -280,6 +281,11 @@ For an end-to-end workstation release (e.g. publishing from a developer
 machine when CI is broken), `make release-publish` runs prepare → `uv publish`
 → finalize in one shot. Set `DRY_RUN=1` to rehearse without uploading or
 pushing.
+
+A PR from `release/X.Y.Z` (a suffix, `release/X.Y.Z-anything`, is allowed) runs
+`make release-check-branch` in CI (the `release branch version` job): it fails until
+`django_spec_rest/version.py` reads X.Y.Z, CHANGELOG.md has a `## [X.Y.Z]` section and `vX.Y.Z` is
+not yet tagged, since a merge without the bump releases nothing.
 
 ### One-time setup (manual, by the repo owner)
 
