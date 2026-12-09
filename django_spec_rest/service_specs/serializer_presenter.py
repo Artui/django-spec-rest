@@ -30,6 +30,7 @@ from django_spec_rest.service_specs.utils import (
     registered_fragment,
     serializer_context,
     shared_json_type,
+    writes_iso_duration,
 )
 from django_spec_rest.types.field_marking import MARKING
 from django_spec_rest.types.json_schema_registry import JsonSchemaRegistry
@@ -47,7 +48,6 @@ _SCALARS: Final[tuple[tuple[type[serializers.Field], str, str | None], ...]] = (
     (serializers.DateTimeField, "string", "date-time"),
     (serializers.DateField, "string", "date"),
     (serializers.TimeField, "string", None),
-    (serializers.DurationField, "string", None),
     (serializers.UUIDField, "string", None),
     (serializers.CharField, "string", None),
     (serializers.DictField, "object", None),
@@ -463,6 +463,8 @@ def _shape(
         choices = _choices(field)
         json_type = _choices_type(choices)
         return _Shape(json_type, choices=choices if json_type else None)
+    if isinstance(field, serializers.DurationField):
+        return _Shape("string", format="duration" if writes_iso_duration(field) else None)
     for cls, json_type, fmt in _SCALARS:
         if isinstance(field, cls):
             return _Shape(json_type, format=fmt)

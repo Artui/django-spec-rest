@@ -50,7 +50,7 @@ _SCALARS: tuple[tuple[type[serializers.Field], str, str | None], ...] = (
     (serializers.DateField, "string", "date"),
     # Each parses a string, in a format the kernel has no name for.
     (serializers.TimeField, "string", None),
-    (serializers.DurationField, "string", None),
+    (serializers.DurationField, "string", "duration"),
     (serializers.UUIDField, "string", None),
     # Email, URL, Slug, Regex and IPAddress all subclass CharField.
     (serializers.CharField, "string", None),
@@ -518,6 +518,12 @@ def field_type(field: serializers.Field) -> tuple[str, str | None]:
         if isinstance(field, cls):
             return json_type, fmt
     return "any", None
+
+
+def writes_iso_duration(field: serializers.DurationField) -> bool:
+    """Whether DRF writes ``field`` as ISO 8601: by default it writes Django's ``01:30:00``."""
+    written = getattr(field, "format", api_settings.user_settings.get("DURATION_FORMAT"))
+    return isinstance(written, str) and written.lower() == ISO_8601
 
 
 def input_type(field: serializers.Field) -> tuple[str, str | None]:

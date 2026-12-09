@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
+import datetime
 import decimal
 from types import MappingProxyType, SimpleNamespace
 from typing import Any
@@ -884,3 +885,29 @@ def test_an_offline_pair_is_built_for_its_own_django_request_within_one_edge_cal
         EDGE_CALL.reset(token)
 
     assert (first["request_seen"].path, second["request_seen"].path) == ("/a/", "/b/")
+
+
+class _Lasts(serializers.Serializer):
+    plain = serializers.DurationField()
+    django = serializers.DurationField(format="django")
+    iso = serializers.DurationField(format="iso-8601")
+
+
+def _lasts_format(name: str) -> str | None:
+    return next(
+        field.format for field in SerializerPresenter(_Lasts).output() if field.name == name
+    )
+
+
+class TestADurationOutputField:
+    def test_is_a_duration_only_where_drf_writes_iso_8601(self) -> None:
+        span = datetime.timedelta(hours=1, minutes=30)
+        written = _Lasts({"plain": span, "django": span, "iso": span}).data
+        assert written == {"plain": "01:30:00", "django": "01:30:00", "iso": "P0DT01H30M00S"}
+        assert (_lasts_format("plain"), _lasts_format("django")) == (None, None)
+        assert _lasts_format("iso") == "duration"
+
+    def test_the_setting_naming_iso_8601_makes_a_plain_field_one(self, settings: Any) -> None:
+        settings.REST_FRAMEWORK = {"DURATION_FORMAT": "ISO-8601"}
+        assert _lasts_format("plain") == "duration"
+        assert _lasts_format("django") is None

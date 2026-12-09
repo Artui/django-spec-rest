@@ -15,6 +15,11 @@ carries; releases up to 0.62.0 are in
 
 - **The kernel floor is `django-service-specs>=0.41.0`**, which declares a FilterSet's filters
   per call: a FilterSet's `filters_for_call` classmethod names the filters a call may send.
+- **A `serializers.DurationField` parameter advertises `format: duration`**, agreeing with the
+  kernel's timedelta scalar; DRF reads it with Django's `parse_duration`, as the kernel's check
+  does. **An output field advertises it only where DRF writes ISO 8601**, a field declared with
+  `format="iso-8601"` or the `DURATION_FORMAT` setting naming it: by default DRF writes
+  `01:30:00`, which is no ISO 8601 duration.
 
 ### Fixed
 
