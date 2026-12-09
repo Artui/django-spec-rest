@@ -21,7 +21,8 @@ carries; releases up to 0.62.0 are in
   kernel's timedelta scalar; DRF reads it with Django's `parse_duration`, as the kernel's check
   does. **An output field advertises it only where DRF writes ISO 8601**, a field declared with
   `format="iso-8601"` or the `DURATION_FORMAT` setting naming it: by default DRF writes
-  `01:30:00`, which is no ISO 8601 duration. The shape check in front of the serializer now
+  `01:30:00`, which is no ISO 8601 duration. Both ISO spellings arrive with DRF 3.17; before
+  it an output field stays a plain string. The shape check in front of the serializer now
   reads a duration as the kernel does, so a value neither reads (`"xx"`) is refused with the
   kernel's "Enter a valid duration." where DRF's own message answered before; one only the
   kernel reads (`"P1Y"`, which it counts as 365 days) still gets DRF's.
