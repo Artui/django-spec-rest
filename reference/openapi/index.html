@@ -1548,7 +1548,9 @@ action mixins, and <code>@service_action</code> / <code>@selector_action</code>:
   <code>400</code> always, since the discriminator may refuse
   (<code>_discriminated_responses</code>).</li>
 <li><strong>A FilterSet's query parameters</strong> are the kernel's
-  <code>filter_set_parameters</code>, on a list operation only.</li>
+  <code>filter_set_parameters</code>, on a list operation only, read under the
+  <code>rest</code> stamp: a filter its <code>filters_for_call</code> leaves out of a <code>rest</code>
+  call is not offered, nor does it type a path capture (<code>_call_context</code>).</li>
 <li><strong>A viewset method answered 405 for want of a spec</strong> is no operation:
   the schema leaves out what <code>Allow</code> leaves out (<code>is_excluded</code>).</li>
 </ul>
