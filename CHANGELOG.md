@@ -11,6 +11,10 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+### Documentation
+
+- The README no longer opens by saying the same thing twice.
+
 ## [0.19.0] — 2026-12-09
 
 ### Changed

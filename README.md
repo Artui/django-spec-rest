@@ -9,7 +9,6 @@
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![License](https://img.shields.io/pypi/l/django-spec-rest.svg)](LICENSE)
 
-A service / selector layer for Django REST Framework.
 Serve [django-service-specs](https://github.com/Artui/django-service-specs)
 kernel specs over Django REST Framework.
 
