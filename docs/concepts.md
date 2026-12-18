@@ -118,7 +118,8 @@ on every request, and decides none of it itself.
   the rest) is refused by the kernel at `as_view()`. A `SerializerValidator`
   field so named is refused too: rename the field, or fill the value
   server-side, as DRF's `HiddenField(default=CurrentUserDefault())` named
-  `user` does, which is no input and stays allowed.
+  `user` does, which is no input and stays allowed. A `many` spec's row field
+  so named is no argument of the call and validates in its row.
 
 ## Validation
 

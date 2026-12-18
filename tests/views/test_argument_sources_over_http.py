@@ -277,3 +277,15 @@ def test_a_hidden_field_named_user_is_no_caller_s_name() -> None:
 
     assert response.status_code == 204, response.data
     assert _SEEN["data"]["title"] == "t"
+
+
+@pytest.mark.parametrize("fmt", ["json", "multipart"])
+def test_a_capture_named_like_a_field_leaves_the_body_s_value(fmt: str) -> None:
+    """P4 exempts a namesake: the field is the caller's, on a form body as on JSON."""
+    view = _create_view(_serializer_with("tenant", serializers.IntegerField()))
+    _SEEN.clear()
+
+    response = view(_factory.post("/", {"title": "t", "tenant": 999}, format=fmt), tenant="7")
+
+    assert response.status_code == 204, response.data
+    assert _SEEN["data"] == {"title": "t", "tenant": 999}

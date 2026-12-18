@@ -456,7 +456,8 @@ The query string is read by the kernel's flat reader:
   `result`, `data` and the rest), or `serializer`, `action` or `transport`, is
   refused** with `ImproperlyConfigured`, where drfs validated it into `data`
   beside the seed. Rename the field, with `source=` where `data` must keep the
-  key, or fill it server-side with a `HiddenField`.
+  key, or fill it server-side with a `HiddenField`. A `many` spec's row field
+  so named validates in its row.
 - **A route capture and a body or query value of the same parameter must
   agree**, where drfs let the route win silently: a differing one answers 400
   ([where an argument comes from](concepts.md#where-an-argument-comes-from)).

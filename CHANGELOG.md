@@ -19,7 +19,7 @@ carries; releases up to 0.62.0 are in
 
 ### Changed
 
-- **Breaking: a `SerializerValidator` field named like a dispatcher seed (`user`, `result`, `data` and the rest) is refused**, by the kernel at `as_view()`, where it was validated into `data` beside the seed. **So is a parameter or field named `serializer`, `action` or `transport`**, names the edge reads itself, on the request. To migrate, rename the field (with `source=` where `data` must keep the key), or fill it server-side, as a `HiddenField(default=CurrentUserDefault())` named `user` does, which is no input and stays allowed.
+- **Breaking: a `SerializerValidator` field named like a dispatcher seed (`user`, `result`, `data` and the rest) is refused**, outside a `many` spec's rows (see Fixed), by the kernel at `as_view()`, where it was validated into `data` beside the seed. **So is a parameter or field named `serializer`, `action` or `transport`**, names the edge reads itself, on the request. To migrate, rename the field (with `source=` where `data` must keep the key), or fill it server-side, as a `HiddenField(default=CurrentUserDefault())` named `user` does, which is no input and stays allowed.
 - **A route capture no longer outranks a differing body or query value silently**: the call is refused with a 400 naming the parameter. Send the route's value or none.
 - **Breaking: a route capture or context argument named like a name the server fills is refused** with `ImproperlyConfigured` on the request, where the server's value replaced the route's silently: a key a typed `kwargs` or `input_data` provider fills, or one a view hook (`get_service_kwargs`, `get_input_data`) answers. To migrate, rename the capture in the URLconf, or stop filling the name from the server.
 - **The floor on django-service-specs is 0.48.0.**
@@ -27,7 +27,6 @@ carries; releases up to 0.62.0 are in
 ### Fixed
 
 - **A `many` spec's row field named like a dispatcher seed validates in its row**, where it was dropped: refused as missing where required, and validated without the client's value where optional.
-
 - **A route serving a `context_arguments` copy reads the view `build` returned at every stage.** The view's serializer-context hooks, `get_serializer_context()` by default, wrote the route's own view over it, so a write's service `kwargs` and a presenter read the route's view; they now drop an entry that is the route's own object, and keep any other value a host adds, `None` included. A retrieve's object permissions are checked against the route's view and request, where they answered 500 on `build`'s stand-in.
 
 ### Documentation
