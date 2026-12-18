@@ -112,16 +112,47 @@ tests/recipes/caller_picks_the_scope.py:copy
 --8<--
 ```
 
-The HTTP route keeps the original spec, whose view is the request's. The MCP
-or agent mount registers the copy, so the tool lists `club` as a required
-argument. `build` runs before any check, so it scopes its lookup to the
-caller: a club the caller is not in raises the same not-found as one that does
-not exist, and tells nothing about which exist. `dispatch` answers a missing row
-`kind="not_found"`; `check_call` raises it as
+A route whose URL names the club keeps the original spec, whose view is the
+request's. The MCP or agent mount registers the copy, so the tool lists `club`
+as a required argument. `build` runs before any check, so it scopes its lookup
+to the caller: a club the caller is not in raises the same not-found as one
+that does not exist, and tells nothing about which exist. `dispatch` answers a
+missing row `kind="not_found"`; `check_call` raises it as
 `ContextRowNotFound`, a `ServiceNotFound`.
 
-`tests/recipes/test_caller_picks_the_scope.py` serves the one spec over HTTP
-and, through the copy, from the caller's arguments.
+### Serving the copy on a route
+
+A route serves the copy as it serves any spec, for a client that names the
+club itself:
+
+```python
+--8<--
+tests/recipes/caller_picks_the_scope.py:route
+--8<--
+```
+
+- **The caller names the scope** in the query string on a read
+  (`GET /posts/?club=3`) and in the body on a write
+  (`{"club": 3, "title": "..."}`), as any argument of the spec.
+- **`build` runs once per request.** The edge's admission check hands its
+  answer on to the call, so the checks, the providers, the serializers and the
+  service all read the view `build` returned, never the route's own.
+- **A scope that finds no row answers 404**, the same `{"detail": "Not found."}`
+  whether the club does not exist or is not the caller's, and before the body
+  is validated, so a bad body tells nothing about which clubs exist either. A
+  call naming no club is a 400, before `build` is asked.
+- **A route capture of the same name fills it**, as a capture fills any
+  argument of the spec: `clubs/<int:club>/posts/` takes the club from the URL
+  and ignores one sent beside it. `build` still looks it up among the caller's
+  own.
+- **A `many` spec takes a list as its body**, so its scope comes from a route
+  capture alone.
+- **The OpenAPI document** lists the scope as query parameters on a read and
+  ahead of the serializer in a write's body, and a 404
+  ([OpenAPI](../openapi.md#what-a-route-documents)).
+
+`tests/recipes/test_caller_picks_the_scope.py` serves the original over HTTP,
+and the copy both from the caller's arguments and on a route.
 
 ## Which to use
 

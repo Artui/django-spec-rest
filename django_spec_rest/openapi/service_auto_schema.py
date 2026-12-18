@@ -63,6 +63,7 @@ from django_spec_rest.openapi.service_error_metadata_key import SERVICE_ERROR_ME
 from django_spec_rest.openapi.service_error_serializer import (
     ServiceErrorSerializer,
 )
+from django_spec_rest.openapi.service_not_found_serializer import ServiceNotFoundSerializer
 from django_spec_rest.openapi.service_validation_error_serializer import (
     ServiceValidationErrorSerializer,
 )
@@ -166,6 +167,10 @@ class ServiceAutoSchema(AutoSchema):
       ``anyOf`` where they differ, each status any variant answers, and a
       ``400`` always, since the discriminator may refuse
       (``_discriminated_responses``).
+    - **A spec declaring** ``context_arguments`` **lists its scope**: query
+      parameters on a selector's route, the first member of an ``allOf`` with
+      the serializer's component in a write's body, none the route captures,
+      and a ``404`` for a scope that finds no row (``_scope_refusal``).
     - **A FilterSet's query parameters** are the kernel's
       ``filter_set_parameters``, on a list operation only, read under the
       ``rest`` stamp: a filter its ``filters_for_call`` leaves out of a ``rest``
@@ -228,10 +233,31 @@ class ServiceAutoSchema(AutoSchema):
                     owned=owned,
                     relaxed=reached - owned,
                 )
-            return FieldRules.of_seat(validator).on(
+            body = FieldRules.of_seat(validator).on(
                 serializer(many=variant.many, partial=variant.partial)
             )
+            return body if variant.many else self._scoped_body(variant, body)
         return self._parameters_body(variant)
+
+    def _scoped_body(self, spec: KernelServiceSpec, body: Any) -> Any:
+        """``body`` after the object of the scope ``spec``'s caller names in it, if any."""
+        scope = self._scope_parameters(spec)
+        if not scope.items:
+            return body
+        schema = parameters_schema(scope, unknown_arguments=UNKNOWN_ARGUMENTS)
+        ref = self.resolve_serializer(body, "request").ref
+        joined = {"allOf": [lowered_for_the_document(schema), ref]}
+        return OpenApiRequest(_DemandedBody(joined) if schema.get("required") else joined)
+
+    def _scope_parameters(self, spec: KernelServiceSpec | KernelSelectorSpec) -> Parameters:
+        """The ``context_arguments`` the caller sends ``spec``, less those the route captures."""
+        if spec.context_arguments is None:
+            return Parameters()
+        captured, _ = route_captures(
+            spec, self._route_captures(), call_context=self._call_context()
+        )
+        declared = spec.context_arguments.parameters.items
+        return Parameters(items=tuple(p for p in declared if p.name not in captured))
 
     def _dispatched(self, spec: KernelServiceSpec) -> KernelServiceSpec:
         """The variant of ``spec`` this route dispatches for this method."""
@@ -396,6 +422,7 @@ class ServiceAutoSchema(AutoSchema):
         if spec.parameters(call_context=self._call_context()):
             responses[400] = self._validation_errors_response()
         responses.update(self._caller_refusals(spec))
+        responses.update(_scope_refusal(spec))
         if self.documents_service_error(spec):
             responses[422] = ServiceErrorSerializer
         return responses
@@ -424,6 +451,7 @@ class ServiceAutoSchema(AutoSchema):
         if spec.validator is not None:
             responses[400] = self._validation_errors_response()
         responses.update(self._caller_refusals(spec))
+        responses.update(_scope_refusal(spec))
         if self.documents_service_error(spec):
             responses[422] = ServiceErrorSerializer
         return responses
@@ -609,12 +637,15 @@ class ServiceAutoSchema(AutoSchema):
     def _get_filter_parameters(self) -> list[Any]:
         # The spec's FilterSet drops ``DjangoFilterBackend``, else its parameters silently vanish.
         parameters = super()._get_filter_parameters()
-        if not self._is_list_view():
-            return parameters
         spec = resolve_selector_spec(self.view)
-        if spec is None or spec.filter_set is None:
+        if spec is None:
             return parameters
-        return parameters + _kernel_filter_parameters(spec.filter_set, self._call_context())
+        scope = _query_parameters(self._scope_parameters(spec))
+        if self._is_list_view() and spec.filter_set is not None:
+            parameters = parameters + _kernel_filter_parameters(
+                spec.filter_set, self._call_context()
+            )
+        return scope + parameters
 
 
 def _a_duration(field: DurationField, direction: Any) -> bool:
@@ -781,7 +812,23 @@ def _file_body(status: int, file: FilePresenter) -> dict[Any, Any]:
 
 def _kernel_filter_parameters(filter_set: Any, call_context: dict[str, Any]) -> list[Any]:
     """The query parameters of the filters a FilterSet declares to the call, as the kernel reads."""
-    parameters = filter_set_parameters(filter_set, call_context=call_context)
+    return _query_parameters(filter_set_parameters(filter_set, call_context=call_context))
+
+
+def _scope_refusal(spec: KernelServiceSpec | KernelSelectorSpec) -> dict[int, Any]:
+    """The ``404`` a spec's ``build`` answers a scope the caller cannot see, or nothing."""
+    if spec.context_arguments is None:
+        return {}
+    return {
+        404: OpenApiResponse(
+            response=ServiceNotFoundSerializer,
+            description="The scope the caller named is none of the caller's, or does not exist.",
+        )
+    }
+
+
+def _query_parameters(parameters: Parameters) -> list[Any]:
+    """``parameters`` as the query parameters the kernel reads them as."""
     properties = parameters_schema(parameters, unknown_arguments=UNKNOWN_ARGUMENTS)["properties"]
     documented: list[Any] = []
     for parameter in parameters:

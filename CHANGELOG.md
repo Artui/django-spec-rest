@@ -11,6 +11,19 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+### Added
+
+- **A route serves a spec declaring `context_arguments`**, the caller naming the scope: in the query string on a read, in the body on a write. The edge's admission check asks `build` once and hands its answer on, so every stage reads the view `build` returned. A scope that finds no row, or one that is not the caller's, answers 404 alike.
+- **The OpenAPI document lists such a spec's scope**: query parameters on a read, the first member of an `allOf` with the serializer's component in a write's body, and a 404 with the `ServiceNotFound` body. A route capture of the same name stays a path parameter.
+
+### Fixed
+
+- **A write serving a `context_arguments` copy reads the view `build` returned.** The view's input serializer-context hook, `get_serializer_context()` by default, wrote the route's own view over it, so the service's `kwargs` read the route's view.
+
+### Documentation
+
+- **The stand-in view recipe serves the copy on a route**, and says where the caller names the scope, what a capture of the same name does, and that a `many` spec takes its scope from a capture.
+
 ## [0.20.0] — 2026-12-18
 
 ### Changed
