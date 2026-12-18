@@ -2217,8 +2217,7 @@ a seat built before it (see <a href="../../recipes/field-schema-rules/">field sc
     <div class="doc doc-contents ">
 
         <p>The required input fields no call on the kernel route can send.</p>
-<p>A field named like a seed (<code>RESERVED_POOL_SEEDS</code>, <code>BOUND</code> or
-<code>excluded</code>) is no parameter (see <code>parameters()</code>), so the kernel has
+<p>A field named in <code>excluded</code> is no parameter (see <code>parameters()</code>), so the kernel has
 nowhere to take its value from, while an HTTP body carries it
 by name. Where the serializer <em>requires</em> such a field, a call
 through the kernel's <code>dispatch</code> is refused for it however it is made.
@@ -2231,8 +2230,7 @@ call reaches it::</p>
 <li><strong>Only what <code>parameters()</code> omits.</strong> A field the Validator declares
   a parameter for is never named, even one a seed, a server argument or
   a call seed then fills: a field named like a <em>registered</em> seed is
-  one unless the caller names it in <code>excluded</code>. A required field called <code>serializer</code>
-  or <code>user</code> is named.</li>
+  one unless the caller names it in <code>excluded</code>.</li>
 <li><strong>Required only.</strong> An optional field, one with a default, a
   <code>read_only</code> field and a <code>HiddenField</code> are no input to require
   (test_an_optional_field_is_not_unsendable,
@@ -2285,18 +2283,15 @@ outside one; only the edge's own call is described as the edge's
 (<code>describe_serializer</code>), so the same declaration dispatched by a
 service for another principal is described unbound
 (test_a_kernel_call_of_the_view_s_own_spec_for_another_principal_is_never_described_under_the_view_s_request).</p>
-<p>A field named like a seed of the call is no parameter: one of the
-dispatcher's own names (<code>RESERVED_POOL_SEEDS</code>, the <code>user</code> case of
-test_a_writable_field_named_like_a_seed_validates_into_data) and the
-<code>serializer</code> this Validator binds (<code>BOUND</code>,
-test_an_input_field_named_serializer_validates_into_data) always, and each of
-<code>excluded</code>, the names a caller's registered seeds take
-(test_a_field_the_validator_excludes_is_unsendable_when_required). The
-kernel refuses a parameter a seed occupies, where a serializer was
-always free to declare such a field: the client sent its value, the
-serializer validated it into <code>data</code>, and the seed kept its own. So
-the field is the serializer's alone, read from the body the edge hands
-it (<code>validator_input</code>), and never meets the seed in the call's pool.</p>
+<p>Every input field is a parameter, so a field named like one of the
+dispatcher's own seeds (<code>user</code>, <code>result</code>) is refused by the kernel as
+any such parameter is, and one named like a name the edge reads itself
+(<code>serializer</code>, <code>action</code>, <code>transport</code>) by the edge
+(test_argument_sources_over_http). Only each of <code>excluded</code>, the names a
+caller's registered seeds take, is no parameter
+(test_a_field_the_validator_excludes_is_unsendable_when_required): the
+field is the serializer's alone, read from the body the edge hands it
+(<code>validator_input</code>), and never meets the seed in the call's pool.</p>
 <p><code>lenient</code> declares each field by name alone - any value, optional,
 nullable - so the kernel's shape check passes every value through and
 the serializer is the one to answer it, as a live DRF view's request

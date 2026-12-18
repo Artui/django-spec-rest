@@ -762,6 +762,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="When the caller names the scope">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#serving-the-copy-on-a-route" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Serving the copy on a route
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1169,6 +1186,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="When the caller names the scope">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#serving-the-copy-on-a-route" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Serving the copy on a route
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1310,8 +1344,21 @@ them. The spec reads its view as before:</p>
 </span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a><span class="p">)</span>
 </span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>
 </span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>
-</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a><span class="k">class</span><span class="w"> </span><span class="nc">ClubPostsView</span><span class="p">(</span><span class="n">SelectorListView</span><span class="p">):</span>
-</span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a>    <span class="n">spec</span> <span class="o">=</span> <span class="n">CLUB_POSTS</span>
+</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a><span class="k">def</span><span class="w"> </span><span class="nf">new_club_post</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">club_pk</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Post</span><span class="p">:</span>
+</span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a>    <span class="k">return</span> <span class="n">Post</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;title&quot;</span><span class="p">],</span> <span class="n">author_id</span><span class="o">=</span><span class="n">club_pk</span><span class="p">)</span>
+</span><span id="__span-4-29"><a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a>
+</span><span id="__span-4-30"><a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a>
+</span><span id="__span-4-31"><a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a><span class="n">NEW_CLUB_POST</span> <span class="o">=</span> <span class="n">ServiceSpec</span><span class="p">(</span>
+</span><span id="__span-4-32"><a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a>    <span class="n">service</span><span class="o">=</span><span class="n">new_club_post</span><span class="p">,</span>
+</span><span id="__span-4-33"><a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a>    <span class="n">kwargs</span><span class="o">=</span><span class="n">scope</span><span class="p">,</span>
+</span><span id="__span-4-34"><a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a>    <span class="n">validator</span><span class="o">=</span><span class="n">SerializerValidator</span><span class="p">(</span><span class="n">PostRow</span><span class="p">),</span>
+</span><span id="__span-4-35"><a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a>    <span class="n">permissions</span><span class="o">=</span><span class="p">(</span><span class="n">DRFPermissionCheck</span><span class="p">([</span><span class="n">IsClubMember</span><span class="p">]),),</span>
+</span><span id="__span-4-36"><a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a>    <span class="n">presenter</span><span class="o">=</span><span class="n">SerializerPresenter</span><span class="p">(</span><span class="n">PostRow</span><span class="p">),</span>
+</span><span id="__span-4-37"><a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a><span class="p">)</span>
+</span><span id="__span-4-38"><a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a>
+</span><span id="__span-4-39"><a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a>
+</span><span id="__span-4-40"><a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a><span class="k">class</span><span class="w"> </span><span class="nc">ClubPostsView</span><span class="p">(</span><span class="n">SelectorListView</span><span class="p">):</span>
+</span><span id="__span-4-41"><a id="__codelineno-4-41" name="__codelineno-4-41" href="#__codelineno-4-41"></a>    <span class="n">spec</span> <span class="o">=</span> <span class="n">CLUB_POSTS</span>
 </span></code></pre></div>
 <p>Declare the arguments on a copy, whose <code>build</code> returns the view for the club
 the caller named:</p>
@@ -1320,22 +1367,51 @@ the caller named:</p>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;view&quot;</span><span class="p">:</span> <span class="n">SimpleNamespace</span><span class="p">(</span><span class="n">kwargs</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;club_pk&quot;</span><span class="p">:</span> <span class="n">club</span><span class="o">.</span><span class="n">pk</span><span class="p">})}</span>
 </span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
 </span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">CLUB_POSTS_BY_CALLER</span> <span class="o">=</span> <span class="n">CLUB_POSTS</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="n">context_arguments</span><span class="o">=</span><span class="n">ContextArguments</span><span class="p">(</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>        <span class="n">parameters</span><span class="o">=</span><span class="n">Parameters</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">Parameter</span><span class="p">(</span><span class="s2">&quot;club&quot;</span><span class="p">,</span> <span class="s2">&quot;integer&quot;</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">)),</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>        <span class="n">build</span><span class="o">=</span><span class="n">club_view</span><span class="p">,</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    <span class="p">)</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="p">)</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">CLUB</span> <span class="o">=</span> <span class="n">ContextArguments</span><span class="p">(</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="n">parameters</span><span class="o">=</span><span class="n">Parameters</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">Parameter</span><span class="p">(</span><span class="s2">&quot;club&quot;</span><span class="p">,</span> <span class="s2">&quot;integer&quot;</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">)),</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="n">build</span><span class="o">=</span><span class="n">club_view</span><span class="p">,</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="p">)</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="n">CLUB_POSTS_BY_CALLER</span> <span class="o">=</span> <span class="n">CLUB_POSTS</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span><span class="n">context_arguments</span><span class="o">=</span><span class="n">CLUB</span><span class="p">)</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="n">NEW_CLUB_POST_BY_CALLER</span> <span class="o">=</span> <span class="n">NEW_CLUB_POST</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span><span class="n">context_arguments</span><span class="o">=</span><span class="n">CLUB</span><span class="p">)</span>
 </span></code></pre></div>
-<p>The HTTP route keeps the original spec, whose view is the request's. The MCP
-or agent mount registers the copy, so the tool lists <code>club</code> as a required
-argument. <code>build</code> runs before any check, so it scopes its lookup to the
-caller: a club the caller is not in raises the same not-found as one that does
-not exist, and tells nothing about which exist. <code>dispatch</code> answers a missing row
-<code>kind="not_found"</code>; <code>check_call</code> raises it as
+<p>A route whose URL names the club keeps the original spec, whose view is the
+request's. The MCP or agent mount registers the copy, so the tool lists <code>club</code>
+as a required argument. <code>build</code> runs before any check, so it scopes its lookup
+to the caller: a club the caller is not in raises the same not-found as one
+that does not exist, and tells nothing about which exist. <code>dispatch</code> answers a
+missing row <code>kind="not_found"</code>; <code>check_call</code> raises it as
 <code>ContextRowNotFound</code>, a <code>ServiceNotFound</code>.</p>
-<p><code>tests/recipes/test_caller_picks_the_scope.py</code> serves the one spec over HTTP
-and, through the copy, from the caller's arguments.</p>
+<h3 id="serving-the-copy-on-a-route">Serving the copy on a route<a class="headerlink" href="#serving-the-copy-on-a-route" title="Permanent link">&para;</a></h3>
+<p>A route serves the copy as it serves any spec, for a client that names the
+club itself:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">ClubPostsByCallerView</span><span class="p">(</span><span class="n">SelectorListView</span><span class="p">):</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>    <span class="n">spec</span> <span class="o">=</span> <span class="n">CLUB_POSTS_BY_CALLER</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="k">class</span><span class="w"> </span><span class="nc">NewClubPostByCallerView</span><span class="p">(</span><span class="n">ServiceCreateView</span><span class="p">):</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="n">spec</span> <span class="o">=</span> <span class="n">NEW_CLUB_POST_BY_CALLER</span>
+</span></code></pre></div>
+<ul>
+<li><strong>The caller names the scope</strong> in the query string on a read
+  (<code>GET /posts/?club=3</code>) and in the body on a write
+  (<code>{"club": 3, "title": "..."}</code>), as any argument of the spec.</li>
+<li><strong>A route capturing the scope fills it</strong>, as it fills a read: on
+  <code>clubs/&lt;int:club&gt;/posts/</code> a <code>club</code> the caller also sends must agree with the
+  route's, and a differing one answers 400 naming <code>club</code>
+  (<a href="../../concepts/#where-an-argument-comes-from">where an argument comes from</a>).</li>
+<li><strong><code>build</code> runs once per request.</strong> The edge's admission check hands its
+  answer on to the call, so the checks, the providers, the serializers and the
+  service all read the view <code>build</code> returned, never the route's own.</li>
+<li><strong>A scope that finds no row answers 404</strong>, the same <code>{"detail": "Not found."}</code>
+  whether the club does not exist or is not the caller's, and before the body
+  is validated, so a bad body tells nothing about which clubs exist either. A
+  call naming no club is a 400, before <code>build</code> is asked.</li>
+<li><strong>The OpenAPI document</strong> lists the scope as query parameters on a read and
+  ahead of the serializer in a write's body, and a 404
+  (<a href="../../openapi/#what-a-route-documents">OpenAPI</a>).</li>
+</ul>
+<p><code>tests/recipes/test_caller_picks_the_scope.py</code> serves the original over HTTP,
+and the copy both from the caller's arguments and on a route.</p>
 <h2 id="which-to-use">Which to use<a class="headerlink" href="#which-to-use" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>A new spec</strong>: declare the scope as <code>reads</code>. A provider and a check are

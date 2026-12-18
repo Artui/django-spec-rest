@@ -1547,6 +1547,10 @@ action mixins, and <code>@service_action</code> / <code>@selector_action</code>:
   <code>anyOf</code> where they differ, each status any variant answers, and a
   <code>400</code> always, since the discriminator may refuse
   (<code>_discriminated_responses</code>).</li>
+<li><strong>A spec declaring</strong> <code>context_arguments</code> <strong>lists its scope</strong>: query
+  parameters on a selector's route, the first member of an <code>allOf</code> with
+  the serializer's component in a write's body, and a <code>404</code> for a scope
+  that finds no row (<code>_scope_refusal</code>).</li>
 <li><strong>A FilterSet's query parameters</strong> are the kernel's
   <code>filter_set_parameters</code>, on a list operation only, read under the
   <code>rest</code> stamp: a filter its <code>filters_for_call</code> leaves out of a <code>rest</code>

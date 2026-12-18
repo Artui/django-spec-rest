@@ -2086,6 +2086,15 @@ over:</p>
 <li><strong>A body key named <code>request</code>, <code>view</code> or <code>serializer</code> that no field declares
   is dropped</strong>, as any undeclared key is; it never reaches the seed of that
   name.</li>
+<li><strong>A writable serializer field named like a dispatcher seed (<code>user</code>,
+  <code>result</code>, <code>data</code> and the rest), or <code>serializer</code>, <code>action</code> or <code>transport</code>, is
+  refused</strong> with <code>ImproperlyConfigured</code>, where drfs validated it into <code>data</code>
+  beside the seed. Rename the field, with <code>source=</code> where <code>data</code> must keep the
+  key, or fill it server-side with a <code>HiddenField</code>. A <code>many</code> spec's row field
+  so named validates in its row.</li>
+<li><strong>A route capture and a body or query value of the same parameter must
+  agree</strong>, where drfs let the route win silently: a differing one answers 400
+  (<a href="../concepts/#where-an-argument-comes-from">where an argument comes from</a>).</li>
 <li><strong>A target selector's filter and its reads come from the route and the query
   string, never the body.</strong> On an update or delete a body value cannot choose
   the row or set the lookup's <code>filter_set</code> scope.</li>
@@ -2274,11 +2283,6 @@ over:</p>
   <code>getattr(self, "initial_data", {})</code> or <code>if self.instance is not None:</code>:
   the serializer that validates is bound to the body and the row, so a field
   the guarded read adds there is required and validated.</li>
-<li>A <code>many</code> spec's row field named like a dispatcher seed, such as <code>user</code> or
-  <code>result</code>, is dropped from each row: refused as missing where it is required,
-  and validated without the value the client sent where it is optional. Name
-  the field otherwise and give it <code>source="user"</code> where the row must still
-  carry that key.</li>
 <li>The input serializer is built several times per call, to describe its
   fields as well as to validate, so the queries its <code>__init__</code> or
   <code>get_fields</code> makes run several times. Where their count matters, move them

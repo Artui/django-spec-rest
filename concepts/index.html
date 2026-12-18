@@ -405,6 +405,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#where-an-argument-comes-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where an argument comes from
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#validation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1228,6 +1239,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#where-an-argument-comes-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where an argument comes from
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#validation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1433,9 +1455,11 @@ a viewset declares no <code>spec</code>, and DRF refuses that keyword with a <co
 <p>The view turns the request into the one dict of arguments the kernel's
 <code>dispatch</code> takes, and the principal into <code>request.user</code>:</p>
 <ul>
-<li><strong>Route captures</strong> the spec declares as parameters (<code>reads</code>, or a target
-  selector's <code>reads</code>) are arguments, coerced to their declared type and taken
-  over anything the body or the query string sends for the same name. A
+<li><strong>Route captures</strong> the spec declares as parameters (<code>reads</code>, a target
+  selector's <code>reads</code>, or <code>context_arguments</code>) are arguments, coerced to their
+  declared type. A body or query string sending the same name must agree with
+  the capture, else the call is refused with a 400 naming the parameter
+  (<a href="#where-an-argument-comes-from">where an argument comes from</a>). A
   capture the spec does not declare is no argument; it stays on
   <code>view.kwargs</code> for DRF.</li>
 <li><strong>A capture named like a Validator field is no argument either</strong>: the
@@ -1463,6 +1487,46 @@ a viewset declares no <code>spec</code>, and DRF refuses that keyword with a <co
 <code>collection_selector_spec</code> for a set. Its reads and its <code>filter_set</code> come from
 the route and the query string, never the body, so a body value cannot choose
 the row a write changes. A miss answers 404.</p>
+<h2 id="where-an-argument-comes-from">Where an argument comes from<a class="headerlink" href="#where-an-argument-comes-from" title="Permanent link">&para;</a></h2>
+<p>A name can reach the edge from the route, the query string, the body and the
+server. The edge settles which one counts by the kernel's rules, as every
+mount does
+(<a href="https://artui.github.io/django-service-specs/argument-sources/">where an argument comes from</a>):
+it calls the kernel's
+<a class="autorefs autorefs-external" href="https://artui.github.io/django-service-specs/reference/#django_service_specs.sources.check_sources.check_sources"><code>check_sources</code></a>
+and
+<a class="autorefs autorefs-external" href="https://artui.github.io/django-service-specs/reference/#django_service_specs.sources.merge_sources.merge_sources"><code>merge_sources</code></a>
+on every request, and decides none of it itself.</p>
+<ul>
+<li><strong>The route names the resource.</strong> A capture that fills a parameter may be
+  repeated in the query string or the body, but not contradicted: <code>PUT
+  /clubs/3/</code> with <code>{"club": 3}</code> is admitted, and with <code>{"club": 4}</code> or
+  <code>?club=4</code> it answers 400, <code>{"club": ["This differs from the value the route
+  gives it."]}</code>, the message coded <code>conflict</code>. On a write the query string and
+  the body are both compared, the body before the target lookup's reads are
+  dropped from it, so a body cannot move the row even by naming it.</li>
+<li><strong>The server outranks the caller, silently.</strong> A name the server fills is
+  dropped from what the caller sent, unseen: a dispatcher seed such as <code>user</code>,
+  a key a typed <code>kwargs</code> or <code>input_data</code> provider fills, and a key a view hook
+  (<code>get_service_kwargs</code>, <code>get_input_data</code>) answers.</li>
+<li><strong>A capture or context argument named like one of those is refused</strong>, with
+  <code>ImproperlyConfigured</code> on the request, since the route would contradict the
+  server's own value on every call. Rename the capture in the URLconf, or stop
+  filling the name from the server.</li>
+<li><strong>A capture named like a Validator field</strong> stays a namesake: no argument,
+  never compared, and the field is the body's
+  (<a href="#what-the-edge-reads-from-a-request">above</a>).</li>
+<li><strong>A capture no parameter declares</strong> is no argument, as above.</li>
+<li><strong>A parameter or field named like a name the edge reads itself</strong> is
+  refused with <code>ImproperlyConfigured</code> on the request: <code>serializer</code>, which the
+  spec's <code>SerializerValidator</code> binds, and the call context's <code>action</code> and
+  <code>transport</code>. One named like a dispatcher seed (<code>user</code>, <code>result</code>, <code>data</code> and
+  the rest) is refused by the kernel at <code>as_view()</code>. A <code>SerializerValidator</code>
+  field so named is refused too: rename the field, or fill the value
+  server-side, as DRF's <code>HiddenField(default=CurrentUserDefault())</code> named
+  <code>user</code> does, which is no input and stays allowed. A <code>many</code> spec's row field
+  so named is no argument of the call and validates in its row.</li>
+</ul>
 <h2 id="validation">Validation<a class="headerlink" href="#validation" title="Permanent link">&para;</a></h2>
 <p>A spec's <code>SerializerValidator</code> declares the serializer's writable fields as the
 spec's parameters. The kernel checks the arguments against them first (a

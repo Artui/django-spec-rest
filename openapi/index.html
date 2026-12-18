@@ -1357,6 +1357,13 @@ call <code>enable_openapi()</code> again after the reload.</p>
   the wire refuses an empty body: every spec the route may run takes a body with
   a required field. A <code>DiscriminatedAction</code> with a variant taking no body, or
   none of whose fields is required, leaves it out.</li>
+<li><strong>A spec declaring <code>context_arguments</code></strong> lists the scope its caller names:
+  each argument a required (or optional, as declared) query parameter on a
+  selector's route, and on a write an <code>allOf</code> whose first member is the object
+  of the scope's arguments and whose second is the serializer's component. A
+  Validator other than a serializer lists them first in its one object. Its responses
+  add a 404, the <code>ServiceNotFound</code> body, for a scope that finds no row of the
+  caller's (<a href="../recipes/offline-view/#serving-the-copy-on-a-route">Serving the copy on a route</a>).</li>
 <li><strong>A <code>DiscriminatedAction</code>'s request</strong> is one component, named
   <code>{View}_{action}_Request</code>, whose schema is an <code>anyOf</code> over the body of each
   variant that takes one, a body two variants share listed once. It is an <code>anyOf</code>
@@ -1727,7 +1734,8 @@ provider leaves out, so a call missing a field the provider did not fill is
 still refused. Annotate the provider's return with a <code>TypedDict</code> to document
 which fields it fills.</p>
 <h2 id="not-documented">Not documented<a class="headerlink" href="#not-documented" title="Permanent link">&para;</a></h2>
-<p>A selector spec's declared reads are not documented as query parameters, nor
+<p>A selector spec's declared reads are not documented as query parameters
+(its <code>context_arguments</code> are), nor
 the <code>null</code> body of an <code>allow_none</code> retrieve, nor the affordance envelope where
 a presenter declares no row schema or a service spec's output selector
 renders it. Add them with <code>@extend_schema</code> where a client needs them. A selector
