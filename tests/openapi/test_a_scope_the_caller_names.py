@@ -49,10 +49,8 @@ def document() -> dict[str, Any]:
     enable_openapi()
     patterns = [
         path("posts/", ClubPostsByCallerView.as_view()),
-        path("clubs/<int:club>/posts/", ClubPostsByCallerView.as_view()),
         path("one/", SelectorRetrieveView.as_view(spec=_ONE)),
         path("new/", NewClubPostByCallerView.as_view()),
-        path("clubs/<int:club>/new/", NewClubPostByCallerView.as_view()),
         path("optional/", ServiceCreateView.as_view(spec=_OPTIONAL)),
         path("titled/", ServiceCreateView.as_view(spec=_TITLED)),
         path("original/", ClubPostsView.as_view()),
@@ -76,11 +74,6 @@ def _body(document: dict[str, Any], route: str) -> Any:
 def test_a_read_lists_the_scope_as_a_required_query_parameter(document: dict[str, Any]) -> None:
     for route in ("/posts/", "/one/"):
         assert _parameters(document, route) == [("club", "query", True, {"type": "integer"})]
-
-
-def test_a_route_capturing_the_scope_lists_it_in_the_path_alone(document: dict[str, Any]) -> None:
-    captured = _parameters(document, "/clubs/{club}/posts/")
-    assert captured == [("club", "path", True, {"type": "integer"})]
 
 
 def test_a_write_s_body_lists_the_scope_ahead_of_its_serializer(document: dict[str, Any]) -> None:
@@ -108,13 +101,6 @@ def test_the_original_spec_s_route_documents_no_scope(document: dict[str, Any]) 
     operation = document["paths"]["/original/"]["get"]
     assert ("parameters", "404") not in operation and "404" not in operation["responses"]
     assert "parameters" not in operation
-
-
-def test_a_write_route_capturing_the_scope_keeps_the_serializer_s_body(
-    document: dict[str, Any],
-) -> None:
-    body = _body(document, "/clubs/{club}/new/")
-    assert body["schema"] == {"$ref": "#/components/schemas/PostRow"}
 
 
 def test_an_optional_scope_does_not_demand_the_body(document: dict[str, Any]) -> None:

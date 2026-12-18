@@ -23,7 +23,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.utils.mediatypes import media_type_matches
 
-from django_spec_rest.service_specs.utils import SERIALIZER_CONTEXT_SEED
+from django_spec_rest.service_specs.utils import SERIALIZER_CONTEXT_SEED, without_route_echoes
 from django_spec_rest.types.discriminated_action import DiscriminatedAction
 from django_spec_rest.types.rest_transport import REST_TRANSPORT
 from django_spec_rest.types.view_hooks import ViewHooks
@@ -293,7 +293,8 @@ def with_output_hooks(
     """A selector's ``result`` carrying only the view's output hooks, offered ``extras()``."""
 
     def output(_value: Any) -> dict[str, Any]:
-        return layer_output_context({}, view, view.request, extras=extras())
+        layers = layer_output_context({}, view, view.request, extras=extras())
+        return without_route_echoes(layers, view_call_context(view, view.request))
 
     if result.context is None:
         return result

@@ -169,8 +169,8 @@ class ServiceAutoSchema(AutoSchema):
       (``_discriminated_responses``).
     - **A spec declaring** ``context_arguments`` **lists its scope**: query
       parameters on a selector's route, the first member of an ``allOf`` with
-      the serializer's component in a write's body, none the route captures,
-      and a ``404`` for a scope that finds no row (``_scope_refusal``).
+      the serializer's component in a write's body, and a ``404`` for a scope
+      that finds no row (``_scope_refusal``).
     - **A FilterSet's query parameters** are the kernel's
       ``filter_set_parameters``, on a list operation only, read under the
       ``rest`` stamp: a filter its ``filters_for_call`` leaves out of a ``rest``
@@ -250,14 +250,10 @@ class ServiceAutoSchema(AutoSchema):
         return OpenApiRequest(_DemandedBody(joined) if schema.get("required") else joined)
 
     def _scope_parameters(self, spec: KernelServiceSpec | KernelSelectorSpec) -> Parameters:
-        """The ``context_arguments`` the caller sends ``spec``, less those the route captures."""
+        """The ``context_arguments`` the caller sends ``spec``: none for a spec declaring none."""
         if spec.context_arguments is None:
             return Parameters()
-        captured, _ = route_captures(
-            spec, self._route_captures(), call_context=self._call_context()
-        )
-        declared = spec.context_arguments.parameters.items
-        return Parameters(items=tuple(p for p in declared if p.name not in captured))
+        return spec.context_arguments.parameters
 
     def _dispatched(self, spec: KernelServiceSpec) -> KernelServiceSpec:
         """The variant of ``spec`` this route dispatches for this method."""

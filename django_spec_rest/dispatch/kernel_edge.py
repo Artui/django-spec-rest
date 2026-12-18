@@ -46,6 +46,7 @@ from django_spec_rest.service_specs.utils import (
     edge_call_state,
     read_form_spellings,
     serializer_context,
+    without_route_echoes,
     write_form_value,
 )
 from django_spec_rest.settings import lenient_json_body
@@ -231,7 +232,7 @@ def dispatch_kernel_spec(
                 extra_kwargs=extra_kwargs,
                 call_context=call_context,
             )
-            return _with_output_layers(result, hooks)
+            return _with_output_layers(result, hooks, route=call_context)
         finally:
             EDGE_CALL.reset(token)
 
@@ -386,6 +387,11 @@ def _admitted(
     return checked[1], checked.seeds
 
 
+def route_context(call_context: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The route's own context in the edge call in progress, the one ``build`` never answered."""
+    return edge_call_state().call_context or call_context
+
+
 def judge_without_arguments(
     spec: KernelSpec,
     *,
@@ -439,9 +445,15 @@ def _resolved(
     return found
 
 
-def _with_output_layers(result: DispatchResult, hooks: ViewHooks) -> DispatchResult:
+def _with_output_layers(
+    result: DispatchResult, hooks: ViewHooks, *, route: Mapping[str, Any]
+) -> DispatchResult:
     """``result`` carrying the view's output serializer context layers, for its presenter."""
-    if result.context is None or hooks.output_serializer_context is None:
+    layers = hooks.output_serializer_context
+    if result.context is None or layers is None:
         return result
-    ambient = MappingProxyType({**result.context.ambient, SERIALIZER_CONTEXT_SEED: hooks})
+    kept = dataclasses.replace(
+        hooks, output_serializer_context=lambda value: without_route_echoes(layers(value), route)
+    )
+    ambient = MappingProxyType({**result.context.ambient, SERIALIZER_CONTEXT_SEED: kept})
     return dataclasses.replace(result, context=dataclasses.replace(result.context, ambient=ambient))

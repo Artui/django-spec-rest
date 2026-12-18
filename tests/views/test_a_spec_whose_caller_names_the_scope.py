@@ -21,7 +21,13 @@ from django_service_specs import (
 from rest_framework import serializers
 from rest_framework.test import APIRequestFactory, force_authenticate
 
-from django_spec_rest import ServiceCreateView, ServiceUpdateView, ServiceViewSet
+from django_spec_rest import (
+    SelectorListView,
+    SelectorRetrieveView,
+    ServiceCreateView,
+    ServiceUpdateView,
+    ServiceViewSet,
+)
 from django_spec_rest.service_specs.serializer_presenter import SerializerPresenter
 from django_spec_rest.service_specs.serializer_validator import SerializerValidator
 from tests.testapp.models import Author, Post
@@ -52,6 +58,30 @@ class Titled(serializers.Serializer):
     def validate_title(self, value: str) -> str:
         SEEN.append(self.context["view"])
         return value
+
+
+class Shown(serializers.Serializer):
+    title = serializers.CharField()
+    club = serializers.SerializerMethodField()
+
+    def get_club(self, row: Any) -> Any:
+        return self.context["view"].kwargs.get("club_pk")
+
+
+class Tenanted(serializers.Serializer):
+    title = serializers.CharField()
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        SEEN.append(self.context["tenant"])
+        return attrs
+
+
+def club_rows(*, club_pk: int) -> Any:
+    return Post.objects.filter(author_id=club_pk).order_by("pk")
+
+
+def club_row(*, club_pk: int) -> Post | None:
+    return club_rows(club_pk=club_pk).first()
 
 
 def create(*, data: dict[str, Any], club_pk: int) -> Post:
@@ -85,7 +115,7 @@ def _write(service: Any) -> ServiceSpec:
         kwargs=scope,
         validator=SerializerValidator(Titled),
         permissions=_OPEN,
-        presenter=SerializerPresenter(Titled),
+        presenter=SerializerPresenter(Shown),
         context_arguments=CLUB,
     )
 
@@ -107,9 +137,48 @@ RENAME = ServiceSpec(
 )
 
 
+ROWS = SelectorSpec(
+    kind=SelectorKind.LIST,
+    selector=club_rows,
+    kwargs=scope,
+    permissions=_OPEN,
+    presenter=SerializerPresenter(Shown),
+    context_arguments=CLUB,
+)
+ROW = SelectorSpec(
+    kind=SelectorKind.RETRIEVE,
+    selector=club_row,
+    kwargs=scope,
+    permissions=_OPEN,
+    presenter=SerializerPresenter(Shown),
+    context_arguments=CLUB,
+)
+TENANTED = ServiceSpec(
+    service=create,
+    kwargs=scope,
+    validator=SerializerValidator(Tenanted),
+    permissions=_OPEN,
+    presenter=SerializerPresenter(Tenanted),
+    context_arguments=CLUB,
+)
+
+
 class ClubPostViewSet(ServiceViewSet):
     queryset = Post.objects.all()
-    action_specs = {"create": CREATE, "update": RENAME, "partial_update": RENAME}
+    action_specs = {
+        "list": ROWS,
+        "retrieve": ROW,
+        "create": CREATE,
+        "update": RENAME,
+        "partial_update": RENAME,
+    }
+
+
+class TenantView(ServiceCreateView):
+    spec = TENANTED
+
+    def get_serializer_context(self) -> dict[str, Any]:
+        return {**super().get_serializer_context(), "tenant": None}
 
 
 @pytest.fixture
@@ -144,7 +213,7 @@ def test_a_write_takes_the_scope_from_the_body_and_builds_it_once(
 ) -> None:
     view = ServiceCreateView.as_view(spec=spec)
     status, body = _send(view, "post", {"club": mine.pk, "title": "New"}, ana, fmt)
-    assert (status, body) == (201, {"title": "New"})
+    assert (status, body) == (201, {"title": "New", "club": mine.pk})
     assert list(Post.objects.values_list("title", "author_id")) == [("New", mine.pk)]
     assert [{"club": mine.pk}] == BUILT
     assert [seen.kwargs for seen in SEEN] == [{"club_pk": mine.pk}]
@@ -196,5 +265,32 @@ def test_a_viewset_serves_the_copy_on_its_actions(ana: User, mine: Author) -> No
         ana,
         pk=post.pk,
     )
-    assert (created, patched) == ((201, {"title": "New"}), (200, {"title": "Renamed"}))
-    assert [{"club": mine.pk}, {"club": mine.pk}] == BUILT
+    listed = _send(ClubPostViewSet.as_view({"get": "list"}), "get", {"club": mine.pk}, ana)
+    one = _send(
+        ClubPostViewSet.as_view({"get": "retrieve"}), "get", {"club": mine.pk}, ana, pk=post.pk
+    )
+    assert created == (201, {"title": "New", "club": mine.pk})
+    assert patched == (200, {"title": "Renamed"})
+    renamed, new = {"title": "Renamed", "club": mine.pk}, {"title": "New", "club": mine.pk}
+    assert (listed, one) == ((200, [renamed, new]), (200, renamed))
+    assert [{"club": mine.pk}] * 4 == BUILT
+
+
+@pytest.mark.parametrize("view", [SelectorListView, SelectorRetrieveView])
+def test_a_read_takes_the_scope_from_the_query_string_and_builds_it_once(
+    ana: User, mine: Author, theirs: Author, view: Any
+) -> None:
+    Post.objects.create(title="Mine", author=mine)
+    Post.objects.create(title="Theirs", author=theirs)
+    spec = ROWS if view is SelectorListView else ROW
+    status, body = _send(view.as_view(spec=spec), "get", {"club": mine.pk}, ana)
+    rows = body if isinstance(body, list) else [body]
+    assert (status, rows) == (200, [{"title": "Mine", "club": mine.pk}])
+    assert [{"club": mine.pk}] == BUILT
+    elsewhere = _send(view.as_view(spec=spec), "get", {"club": theirs.pk}, ana)
+    assert elsewhere == (404, {"detail": "Not found."})
+
+
+def test_a_host_s_own_context_value_of_none_reaches_the_serializer(ana: User, mine: Author) -> None:
+    status, _ = _send(TenantView.as_view(), "post", {"club": mine.pk, "title": "New"}, ana)
+    assert (status, SEEN) == (201, [None])

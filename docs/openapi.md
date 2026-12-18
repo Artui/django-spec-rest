@@ -109,8 +109,7 @@ call `enable_openapi()` again after the reload.
   each argument a required (or optional, as declared) query parameter on a
   selector's route, and on a write an `allOf` whose first member is the object
   of the scope's arguments and whose second is the serializer's component. A
-  Validator other than a serializer lists them first in its one object. An
-  argument the route captures is a path parameter and in neither. Its responses
+  Validator other than a serializer lists them first in its one object. Its responses
   add a 404, the `ServiceNotFound` body, for a scope that finds no row of the
   caller's ([Serving the copy on a route](recipes/offline-view.md#serving-the-copy-on-a-route)).
 - **A `DiscriminatedAction`'s request** is one component, named

@@ -141,12 +141,6 @@ tests/recipes/caller_picks_the_scope.py:route
   whether the club does not exist or is not the caller's, and before the body
   is validated, so a bad body tells nothing about which clubs exist either. A
   call naming no club is a 400, before `build` is asked.
-- **A route capture of the same name fills it**, as a capture fills any
-  argument of the spec: `clubs/<int:club>/posts/` takes the club from the URL
-  and ignores one sent beside it. `build` still looks it up among the caller's
-  own.
-- **A `many` spec takes a list as its body**, so its scope comes from a route
-  capture alone.
 - **The OpenAPI document** lists the scope as query parameters on a read and
   ahead of the serializer in a write's body, and a 404
   ([OpenAPI](../openapi.md#what-a-route-documents)).
