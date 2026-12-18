@@ -289,3 +289,15 @@ def test_a_capture_named_like_a_field_leaves_the_body_s_value(fmt: str) -> None:
 
     assert response.status_code == 204, response.data
     assert _SEEN["data"] == {"title": "t", "tenant": 999}
+
+
+@pytest.mark.parametrize("name", ["request", "view"])
+def test_a_field_named_request_or_view_is_still_the_caller_s(name: str) -> None:
+    """Kernel 0.48.0 lets such a field take the seat; this pin fails when the kernel refuses it."""
+    view = _create_view(_serializer_with(name, serializers.CharField()))
+    _SEEN.clear()
+
+    response = view(_factory.post("/", {"title": "t", name: "sent"}, format="json"))
+
+    assert response.status_code == 204, response.data
+    assert _SEEN["data"] == {"title": "t", name: "sent"}
