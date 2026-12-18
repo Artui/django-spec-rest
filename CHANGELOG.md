@@ -11,8 +11,15 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+## [0.20.0] — 2026-12-18
+
+### Changed
+
+- **The kernel floor is `django-service-specs>=0.47.0`**, which ships `ContextRowNotFound`, a `ServiceNotFound` for a scope that does not exist. It answers 404 as `ServiceNotFound` does; nothing else is owed from 0.42.0 to 0.47.0.
+
 ### Documentation
 
+- **The stand-in view recipe covers a scope the caller names.** `ContextArguments` builds the view from the call's arguments; the page says when to use `reads`, `offline_view` and `ContextArguments`.
 - The README no longer opens by saying the same thing twice.
 
 ## [0.19.0] — 2026-12-09
@@ -1261,7 +1268,8 @@ lists each with what a project rewrites.
 - **The package is no longer a Django app.** It has no models, migrations,
   templates, static files or URLs, so it needs no `INSTALLED_APPS` entry.
 
-[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/Artui/django-spec-rest/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/Artui/django-spec-rest/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Artui/django-spec-rest/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/Artui/django-spec-rest/compare/v0.16.0...v0.17.0

@@ -88,3 +88,45 @@ The behaviour on both mount shapes (a member admitted, another club's caller
 refused, the provider and the check handed one view) is held by
 `tests/service_specs/test_offline_view.py`, which dispatches through the
 kernel with the seeds each mount registers.
+
+## When the caller names the scope
+
+`offline_view` is for a scope the server picks, such as a header. When the
+caller picks it (the club or row an MCP tool or an agent names), a seed
+resolver cannot help, since it never sees the call's arguments. The kernel's
+`ContextArguments` takes the scope as arguments of the call and builds the stand-in view from
+them. The spec reads its view as before:
+
+```python
+--8<--
+tests/recipes/caller_picks_the_scope.py:spec
+--8<--
+```
+
+Declare the arguments on a copy, whose `build` returns the view for the club
+the caller named:
+
+```python
+--8<--
+tests/recipes/caller_picks_the_scope.py:copy
+--8<--
+```
+
+The HTTP route keeps the original spec, whose view is the request's. The MCP
+or agent mount registers the copy, so the tool lists `club` as a required
+argument. `build` runs before any check, so it scopes its lookup to the
+caller: a club the caller is not in raises the same not-found as one that does
+not exist, and tells nothing about which exist. `dispatch` answers a missing row
+`kind="not_found"`; `check_call` raises it as
+`ContextRowNotFound`, a `ServiceNotFound`.
+
+`tests/recipes/test_caller_picks_the_scope.py` serves the one spec over HTTP
+and, through the copy, from the caller's arguments.
+
+## Which to use
+
+- **A new spec**: declare the scope as `reads`. A provider and a check are
+  handed the arguments by name and need no view.
+- **The server picks the scope** (a header, the token): `offline_view`.
+- **The caller picks the scope and the spec reads its view**:
+  `ContextArguments`.

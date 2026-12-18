@@ -96,7 +96,7 @@ dependencies = [
     # DRF check's denials carry, and ``UntypedProviderWarning``, an error in the suite.
     # 0.41.0 declares a FilterSet's filters per call, which the OpenAPI document and a
     # target lookup ask under the ``rest`` stamp.
-    "django-service-specs>=0.41.0",
+    "django-service-specs>=0.47.0",
 ]
 
 [project.optional-dependencies]
@@ -247,7 +247,7 @@ root = ["./django_spec_rest"]
 # CHANGELOG [Unreleased] block under a new dated heading. Run via
 # `uvx bump-my-version` (no permanent dependency added to the project).
 [tool.bumpversion]
-current_version = "0.19.0"
+current_version = "0.20.0"
 allow_dirty = false
 commit = false
 tag = false
