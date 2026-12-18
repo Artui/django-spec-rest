@@ -16,7 +16,7 @@ from tests.views.test_kernel_views import _CreateView
 pytestmark = pytest.mark.django_db
 
 
-# A field named like a seed of the call: ``user``, the reserved one.
+# A field the server fills from the principal: ``owner``.
 
 _VALIDATED: list[Any] = []
 
@@ -28,47 +28,47 @@ def _clear_validated() -> None:
 
 class _OwnedIn(serializers.Serializer):
     title = serializers.CharField()
-    user = serializers.PrimaryKeyRelatedField(queryset=User.objects.all())
+    owner = serializers.PrimaryKeyRelatedField(queryset=User.objects.all())
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        _VALIDATED.append(attrs["user"])
+        _VALIDATED.append(attrs["owner"])
         return attrs
 
 
 def _owned(seen: dict[str, Any]) -> Callable[..., None]:
     def service(*, data: Any, serializer: Any, user: Any) -> None:
-        seen.update(data=data["user"], validated=serializer.validated_data["user"], user=user)
+        seen.update(data=data["owner"], validated=serializer.validated_data["owner"], user=user)
 
     return service
 
 
 def _owner(request: Any) -> dict[str, Any]:
-    return {"user": request.user.pk}
+    return {"owner": request.user.pk}
 
 
 @FORMATS
-def test_input_data_for_a_field_named_user_outranks_the_clients_over_http(fmt: str) -> None:
+def test_input_data_for_a_field_outranks_the_clients_over_http(fmt: str) -> None:
     """The server's owner is the one validated, handed on in ``data``."""
     alice = User.objects.create(username="alice")
     bob = User.objects.create(username="bob")
     seen: dict[str, Any] = {}
     spec = open_spec(_owned(seen), _OwnedIn, input_data=_owner)
 
-    response = post(spec, {"title": "t", "user": bob.pk}, fmt=fmt, user=alice)
+    response = post(spec, {"title": "t", "owner": bob.pk}, fmt=fmt, user=alice)
 
     assert response.status_code == 204, response.data
     assert seen == {"data": alice, "validated": alice, "user": alice}
     assert [alice] == _VALIDATED
 
 
-def test_input_data_for_a_field_named_user_outranks_the_clients_through_the_edge() -> None:
+def test_input_data_for_a_field_outranks_the_clients_through_the_edge() -> None:
     alice = User.objects.create(username="alice")
     bob = User.objects.create(username="bob")
     seen: dict[str, Any] = {}
 
     dispatch_live(
         open_spec(_owned(seen), _OwnedIn, input_data=_owner),
-        {"title": "t", "user": bob.pk},
+        {"title": "t", "owner": bob.pk},
         user=alice,
     )
 
@@ -77,16 +77,16 @@ def test_input_data_for_a_field_named_user_outranks_the_clients_through_the_edge
 
 
 @FORMATS
-def test_the_clients_value_for_a_field_named_user_stays_the_fields_with_no_input_data(
+def test_the_clients_value_for_a_field_stays_the_fields_with_no_input_data(
     fmt: str,
 ) -> None:
-    """Nothing the server put, so the field validates the client's value; the seed keeps its own."""
+    """Nothing the server put, so the field validates the client's value."""
     alice = User.objects.create(username="alice")
     bob = User.objects.create(username="bob")
     seen: dict[str, Any] = {}
 
     response = post(
-        open_spec(_owned(seen), _OwnedIn), {"title": "t", "user": bob.pk}, fmt=fmt, user=alice
+        open_spec(_owned(seen), _OwnedIn), {"title": "t", "owner": bob.pk}, fmt=fmt, user=alice
     )
 
     assert response.status_code == 204, response.data

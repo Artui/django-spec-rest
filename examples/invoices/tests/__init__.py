@@ -73,17 +73,20 @@ class SpecOnAViewSetTests(APITestCase):
         invoice.refresh_from_db()
         self.assertEqual(invoice.notes, "Net 30")
 
-    def test_a_patch_body_naming_the_lookup_key_cannot_move_the_update(self) -> None:
-        """The row an update reaches is read from the route alone: a ``pk`` in
-        the body is dropped, never the update's lookup."""
+    def test_a_patch_body_naming_another_row_is_refused(self) -> None:
+        """The route names the row: a body ``pk`` may repeat it, never contradict it."""
         routed, other = _invoice(), _invoice(customer="Globex")
 
         response = self.client.patch(
             f"/invoices/{routed.pk}/", {"notes": "Net 30", "pk": other.pk}, format="json"
         )
+        repeated = self.client.patch(
+            f"/invoices/{routed.pk}/", {"notes": "Net 30", "pk": routed.pk}, format="json"
+        )
 
-        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
-        self.assertEqual(response.data["id"], routed.pk)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(list(response.data), ["pk"])
+        self.assertEqual(repeated.status_code, status.HTTP_200_OK, repeated.data)
         routed.refresh_from_db()
         other.refresh_from_db()
         self.assertEqual(routed.notes, "Net 30")

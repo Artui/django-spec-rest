@@ -47,9 +47,11 @@ a viewset declares no `spec`, and DRF refuses that keyword with a `TypeError`.
 The view turns the request into the one dict of arguments the kernel's
 `dispatch` takes, and the principal into `request.user`:
 
-- **Route captures** the spec declares as parameters (`reads`, or a target
-  selector's `reads`) are arguments, coerced to their declared type and taken
-  over anything the body or the query string sends for the same name. A
+- **Route captures** the spec declares as parameters (`reads`, a target
+  selector's `reads`, or `context_arguments`) are arguments, coerced to their
+  declared type. A body or query string sending the same name must agree with
+  the capture, else the call is refused with a 400 naming the parameter
+  ([where an argument comes from](#where-an-argument-comes-from)). A
   capture the spec does not declare is no argument; it stays on
   `view.kwargs` for DRF.
 - **A capture named like a Validator field is no argument either**: the
@@ -77,6 +79,47 @@ A write's target is its spec's own: `instance_selector_spec` for one row,
 `collection_selector_spec` for a set. Its reads and its `filter_set` come from
 the route and the query string, never the body, so a body value cannot choose
 the row a write changes. A miss answers 404.
+
+## Where an argument comes from
+
+A name can reach the edge from the route, the query string, the body and the
+server. The edge settles which one counts by the kernel's rules, as every
+mount does
+([where an argument comes from](https://artui.github.io/django-service-specs/argument-sources/)):
+it calls the kernel's
+[`check_sources`][django_service_specs.sources.check_sources.check_sources]
+and
+[`merge_sources`][django_service_specs.sources.merge_sources.merge_sources]
+on every request, and decides none of it itself.
+
+- **The route names the resource.** A capture that fills a parameter may be
+  repeated in the query string or the body, but not contradicted: `PUT
+  /clubs/3/` with `{"club": 3}` is admitted, and with `{"club": 4}` or
+  `?club=4` it answers 400, `{"club": ["This differs from the value the route
+  gives it."]}`, the message coded `conflict`. On a write the query string and
+  the body are both compared, the body before the target lookup's reads are
+  dropped from it, so a body cannot move the row even by naming it.
+- **The server outranks the caller, silently.** A name the server fills is
+  dropped from what the caller sent, unseen: a dispatcher seed such as `user`,
+  a key a typed `kwargs` or `input_data` provider fills, and a key a view hook
+  (`get_service_kwargs`, `get_input_data`) answers.
+- **A capture or context argument named like one of those is refused**, with
+  `ImproperlyConfigured` on the request, since the route would contradict the
+  server's own value on every call. Rename the capture in the URLconf, or stop
+  filling the name from the server.
+- **A capture named like a Validator field** stays a namesake: no argument,
+  never compared, and the field is the body's
+  ([above](#what-the-edge-reads-from-a-request)).
+- **A capture no parameter declares** is no argument, as above.
+- **A parameter or field named like a name the edge reads itself** is
+  refused with `ImproperlyConfigured` on the request: `serializer`, which the
+  spec's `SerializerValidator` binds, and the call context's `action` and
+  `transport`. One named like a dispatcher seed (`user`, `result`, `data` and
+  the rest) is refused by the kernel at `as_view()`. A `SerializerValidator`
+  field so named is refused too: rename the field, or fill the value
+  server-side, as DRF's `HiddenField(default=CurrentUserDefault())` named
+  `user` does, which is no input and stays allowed. A `many` spec's row field
+  so named is no argument of the call and validates in its row.
 
 ## Validation
 

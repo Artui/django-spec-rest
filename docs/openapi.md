@@ -105,6 +105,13 @@ call `enable_openapi()` again after the reload.
   the wire refuses an empty body: every spec the route may run takes a body with
   a required field. A `DiscriminatedAction` with a variant taking no body, or
   none of whose fields is required, leaves it out.
+- **A spec declaring `context_arguments`** lists the scope its caller names:
+  each argument a required (or optional, as declared) query parameter on a
+  selector's route, and on a write an `allOf` whose first member is the object
+  of the scope's arguments and whose second is the serializer's component. A
+  Validator other than a serializer lists them first in its one object. Its responses
+  add a 404, the `ServiceNotFound` body, for a scope that finds no row of the
+  caller's ([Serving the copy on a route](recipes/offline-view.md#serving-the-copy-on-a-route)).
 - **A `DiscriminatedAction`'s request** is one component, named
   `{View}_{action}_Request`, whose schema is an `anyOf` over the body of each
   variant that takes one, a body two variants share listed once. It is an `anyOf`
@@ -441,7 +448,8 @@ which fields it fills.
 
 ## Not documented
 
-A selector spec's declared reads are not documented as query parameters, nor
+A selector spec's declared reads are not documented as query parameters
+(its `context_arguments` are), nor
 the `null` body of an `allow_none` retrieve, nor the affordance envelope where
 a presenter declares no row schema or a service spec's output selector
 renders it. Add them with `@extend_schema` where a client needs them. A selector

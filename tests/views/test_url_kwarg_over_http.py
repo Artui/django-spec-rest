@@ -100,10 +100,22 @@ class TestTheRouteCaptureRule:
         response = APIClient().get(f"/authors/{authors[1].pk}/tags/news/posts/")
         assert response.data == [{"title": "a2-post"}]
 
-    def test_the_route_outranks_the_query_string(self, authors: tuple[Author, Author]) -> None:
+    def test_a_query_string_contradicting_the_route_is_refused(
+        self, authors: tuple[Author, Author]
+    ) -> None:
         """A query-string copy of the declared capture cannot move the route's scope."""
         response = APIClient().get(
             f"/authors/{authors[0].pk}/tags/news/posts/?author_pk={authors[1].pk}"
+        )
+        assert response.status_code == 400
+        assert list(response.data) == ["author_pk"]
+        assert "selector" not in _SEEN
+
+    def test_a_query_string_repeating_the_route_is_admitted(
+        self, authors: tuple[Author, Author]
+    ) -> None:
+        response = APIClient().get(
+            f"/authors/{authors[0].pk}/tags/news/posts/?author_pk={authors[0].pk}"
         )
         assert response.data == [{"title": "a1-post"}]
 

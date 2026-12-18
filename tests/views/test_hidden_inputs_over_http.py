@@ -110,19 +110,14 @@ def test_without_a_route_capture_the_key_keeps_its_default(seen: list[Any]) -> N
 def test_the_body_s_value_for_the_key_never_fills_it(
     seen: list[Any], monkeypatch: pytest.MonkeyPatch, policy: UnknownArguments
 ) -> None:
-    """The spec declares no ``team`` argument, so the edge's policy answers the body's."""
+    """The provider fills ``team``, so the body's is dropped unseen under either policy."""
     monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", policy)
     post = Post.objects.create(title="p")
 
     response = _put({"team": "other-team"}, pk=post.pk, team="route-team")
 
-    if policy is UnknownArguments.REJECT:
-        assert response.status_code == 400
-        assert [str(message) for message in response.data["team"]] == ["Unknown argument."]
-        assert seen == ["route-team"]
-    else:
-        assert response.status_code == 200, response.data
-        assert seen == ["route-team"]
+    assert response.status_code == 200, response.data
+    assert seen == ["route-team"]
 
 
 def _post_seen_by_its_view(*, pk: int, view: Any) -> QuerySet[Post]:

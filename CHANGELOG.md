@@ -11,6 +11,31 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+## [0.21.0] — 2026-12-18
+
+### Added
+
+- **A route serves a spec declaring `context_arguments`**, the caller naming the scope: in the query string on a read, in the body on a write. The edge's admission check asks `build` once and hands its answer on, so every stage reads the view `build` returned. A scope that finds no row, or one that is not the caller's, answers 404 alike.
+- **The OpenAPI document lists such a spec's scope**: query parameters on a read, the first member of an `allOf` with the serializer's component in a write's body, and a 404 with the `ServiceNotFound` body.
+- **The edge settles where an argument comes from by the kernel's rules**, calling django-service-specs 0.48.0's `check_sources` and `merge_sources` on every request. A route capture that fills a parameter, a context argument included, may be repeated in the query string or the body but not contradicted: `PUT /clubs/3/` with `{"club": 4}` or `?club=4` answers 400, `{"club": ["This differs from the value the route gives it."]}`, coded `conflict`. A capture no parameter declares stays no argument, and a capture named like a Validator field stays a namesake, never compared.
+
+### Changed
+
+- **Breaking: a `SerializerValidator` field named like a dispatcher seed (`user`, `result`, `data` and the rest) is refused**, outside a `many` spec's rows (see Fixed), by the kernel at `as_view()`, where it was validated into `data` beside the seed. **So is a parameter or field named `serializer`, `action` or `transport`**, names the edge reads itself, on the request. To migrate, rename the field (with `source=` where `data` must keep the key), or fill it server-side, as a `HiddenField(default=CurrentUserDefault())` named `user` does, which is no input and stays allowed. A field named `request` or `view` is still accepted and validated from the body, as kernel 0.48.0 lets it take the seat; a later kernel release is to refuse it.
+- **A route capture no longer outranks a differing body or query value silently**: the call is refused with a 400 naming the parameter. Send the route's value or none.
+- **Breaking: a route capture or context argument named like a name the server fills is refused** with `ImproperlyConfigured` on the request, where the server's value replaced the route's silently: a key a typed `kwargs` or `input_data` provider fills, or one a view hook (`get_service_kwargs`, `get_input_data`) answers. To migrate, rename the capture in the URLconf, or stop filling the name from the server.
+- **The floor on django-service-specs is 0.48.0.**
+
+### Fixed
+
+- **A `many` spec's row field named like a dispatcher seed validates in its row**, where it was dropped: refused as missing where required, and validated without the client's value where optional.
+- **A route serving a `context_arguments` copy reads the view `build` returned at every stage.** The view's serializer-context hooks, `get_serializer_context()` by default, wrote the route's own view over it, so a write's service `kwargs` and a presenter read the route's view; they now drop an entry that is the route's own object, and keep any other value a host adds, `None` included. A retrieve's object permissions are checked against the route's view and request, where they answered 500 on `build`'s stand-in.
+
+### Documentation
+
+- **The stand-in view recipe serves the copy on a route**, and says where the caller names the scope.
+- **Concepts: where an argument comes from**, the kernel's rules in this edge's terms, linked from the stand-in view recipe's route section.
+
 ## [0.20.0] — 2026-12-18
 
 ### Changed
@@ -1268,7 +1293,8 @@ lists each with what a project rewrites.
 - **The package is no longer a Django app.** It has no models, migrations,
   templates, static files or URLs, so it needs no `INSTALLED_APPS` entry.
 
-[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/Artui/django-spec-rest/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/Artui/django-spec-rest/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/Artui/django-spec-rest/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Artui/django-spec-rest/compare/v0.17.0...v0.18.0

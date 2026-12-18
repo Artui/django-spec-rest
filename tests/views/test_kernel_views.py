@@ -225,144 +225,37 @@ class TestNothingIsStripped:
         assert response.data == {"id": Author.objects.get().pk, "name": "Ada"}
 
 
-class TestASeedNamedFieldValidatesFromTheBody:
-    @pytest.mark.parametrize("name", ["user", "result", "serializer"])
-    def test_a_writable_field_named_like_a_seed_validates_into_data(self, name: str) -> None:
-        received: dict[str, Any] = {}
-        fields = {
-            "title": serializers.CharField(),
-            name: serializers.IntegerField(),
-        }
-        named = type("_Input", (serializers.Serializer,), fields)
-
-        def service(*, data: dict[str, Any], user: Any) -> None:
-            received["data"] = data
-            received["user"] = user
-
-        principal = User.objects.create(username="ada")
-        spec = ServiceSpec(service=service, permissions=_OPEN, validator=SerializerValidator(named))
-        request = factory.post("/", {"title": "t", name: "7"}, format="json")
-        force_authenticate(request, user=principal)
-        response = _view(spec)(request)
-        assert response.status_code == 204, response.data
-        assert received["data"] == {"title": "t", name: 7}
-        # The seed keeps its own value: the principal, never the body's.
-        assert received["user"] == principal
-
-    def test_a_seed_named_field_validates_from_a_form_body(self) -> None:
-        """A form body's seed-named field is handed to the serializer as its one value."""
-
-        class _Input(serializers.Serializer):
-            title = serializers.CharField()
-            user = serializers.IntegerField()
-
-        received: dict[str, Any] = {}
-        spec = ServiceSpec(
-            service=lambda *, data: received.update(data),
-            permissions=_OPEN,
-            validator=SerializerValidator(_Input),
-        )
-        response = _post(_view(spec), {"title": "t", "user": "7"}, format="multipart")
-        assert response.status_code == 204, response.data
-        assert received == {"title": "t", "user": 7}
-
-    def test_a_seed_named_field_the_serializer_refuses_is_drf_s_400(self) -> None:
-        class _Input(serializers.Serializer):
-            title = serializers.CharField()
-            user = serializers.IntegerField()
-
-        spec = ServiceSpec(
-            service=lambda: None, permissions=_OPEN, validator=SerializerValidator(_Input)
-        )
-        response = _post(_view(spec), {"title": "t", "user": "nope"})
-        assert response.status_code == 400
-        assert response.data["user"][0].code == "invalid"
-
-    def test_a_capture_named_like_a_field_leaves_the_body_beside_a_seed_named_field(self) -> None:
-        """A namesake capture is no argument, so the serializer binds the caller's value."""
-
-        class _Input(serializers.Serializer):
-            author = serializers.IntegerField()
-            user = serializers.IntegerField()
-
-        received: dict[str, Any] = {}
-        spec = ServiceSpec(
-            service=lambda *, data: received.update(data),
-            permissions=_OPEN,
-            validator=SerializerValidator(_Input),
-        )
-        response = _post(_view(spec), {"author": 9, "user": 7}, author="4")
-        assert response.status_code == 204, response.data
-        assert received == {"author": 9, "user": 7}
-
-    def test_a_body_with_no_seed_named_field_keeps_the_input_data_provider(self) -> None:
-        """The serializer binds what the kernel hands it, ``input_data``'s values merged in."""
-
-        class _Input(serializers.Serializer):
-            title = serializers.CharField()
-            user = serializers.IntegerField(required=False)
-
-        received: dict[str, Any] = {}
-        spec = ServiceSpec(
-            service=lambda *, data: received.update(data),
-            permissions=_OPEN,
-            validator=SerializerValidator(_Input),
-            input_data=lambda: {"title": "from the server"},
-        )
-        response = _post(_view(spec), {"title": "from the client"})
-        assert response.status_code == 204, response.data
-        assert received == {"title": "from the server"}
-
-    def test_input_data_outranks_the_body_beside_a_seed_named_field(self) -> None:
-        """A body sending an untaken field still gets the server's value over the client's."""
-
-        class _Input(serializers.Serializer):
-            title = serializers.CharField()
-            user = serializers.IntegerField(required=False)
-
-        received: dict[str, Any] = {}
-        spec = ServiceSpec(
-            service=lambda *, data: received.update(data),
-            permissions=_OPEN,
-            validator=SerializerValidator(_Input),
-            input_data=lambda: {"title": "from the server"},
-        )
-        response = _post(_view(spec), {"title": "from the client", "user": 7})
-        assert response.status_code == 204, response.data
-        assert received == {"title": "from the server", "user": 7}
-
-
-class _UserPk(serializers.Serializer):
+class _OwnerPk(serializers.Serializer):
     title = serializers.CharField(required=False)
-    user = serializers.IntegerField(required=False)
+    owner = serializers.IntegerField(required=False)
 
 
 class _OwnsTitle(TypedDict):
     title: str
 
 
-class _OwnsUser(TypedDict):
-    user: int
+class _OwnsOwner(TypedDict):
+    owner: int
 
 
-class _MayFillUser(TypedDict):
-    user: int | UnsetType
+class _MayFillOwner(TypedDict):
+    owner: int | UnsetType
 
 
 def _declines_title() -> _OwnsTitle:
     return cast(_OwnsTitle, {"title": UNSET})
 
 
-def _declines_owned_user() -> _OwnsUser:
-    return cast(_OwnsUser, {"user": UNSET})
+def _declines_owned_owner() -> _OwnsOwner:
+    return cast(_OwnsOwner, {"owner": UNSET})
 
 
-def _declines_user() -> _MayFillUser:
-    return {"user": UNSET}
+def _declines_owner() -> _MayFillOwner:
+    return {"owner": UNSET}
 
 
-def _user_pk(*, user: Any) -> dict[str, Any]:
-    return {"user": user.pk}
+def _owner_pk(*, user: Any) -> dict[str, Any]:
+    return {"owner": user.pk}
 
 
 def _post_as(principal: User, spec: ServiceSpec, body: Any) -> tuple[Response, dict[str, Any]]:
@@ -374,14 +267,14 @@ def _post_as(principal: User, spec: ServiceSpec, body: Any) -> tuple[Response, d
     return _view(spec)(request), received
 
 
-class TestInputDataOverASeedNamedField:
+class TestInputDataOverAField:
     """The kernel hands a Validator only the ``input_data`` keys its parameters declare."""
 
     def _spec(self, input_data: Any) -> ServiceSpec:
         return ServiceSpec(
             service=lambda: None,
             permissions=_OPEN,
-            validator=SerializerValidator(_UserPk),
+            validator=SerializerValidator(_OwnerPk),
             input_data=input_data,
         )
 
@@ -390,38 +283,38 @@ class TestInputDataOverASeedNamedField:
         other = User.objects.create(username="bo")
         calls: list[Any] = []
 
-        def user_pk(*, user: Any) -> dict[str, Any]:
+        def owner_pk(*, user: Any) -> dict[str, Any]:
             calls.append(user)
-            return {"user": user.pk}
+            return {"owner": user.pk}
 
         response, received = _post_as(
-            principal, self._spec(user_pk), {"title": "t", "user": other.pk}
+            principal, self._spec(owner_pk), {"title": "t", "owner": other.pk}
         )
         assert response.status_code == 204, response.data
-        assert received == {"title": "t", "user": principal.pk}
+        assert received == {"title": "t", "owner": principal.pk}
         assert calls == [principal]
 
     def test_the_provider_s_value_reaches_a_body_leaving_the_field_out(self) -> None:
         principal = User.objects.create(username="ada")
-        response, received = _post_as(principal, self._spec(_user_pk), {"title": "t"})
+        response, received = _post_as(principal, self._spec(_owner_pk), {"title": "t"})
         assert response.status_code == 204, response.data
-        assert received == {"title": "t", "user": principal.pk}
+        assert received == {"title": "t", "owner": principal.pk}
 
     def test_the_view_s_spec_presents_what_its_twin_returned(self) -> None:
         """The edge dispatches the spec's recording twin."""
         principal = User.objects.create(username="ada")
 
         def create(*, data: dict[str, Any]) -> Author:
-            return Author.objects.create(name=f"{data['title']}-{data['user']}")
+            return Author.objects.create(name=f"{data['title']}-{data['owner']}")
 
         spec = ServiceSpec(
             service=create,
             permissions=_OPEN,
-            validator=SerializerValidator(_UserPk),
-            input_data=_user_pk,
+            validator=SerializerValidator(_OwnerPk),
+            input_data=_owner_pk,
             presenter=SerializerPresenter(AuthorSerializer),
         )
-        request = factory.post("/", {"title": "t", "user": 7}, format="json")
+        request = factory.post("/", {"title": "t", "owner": 7}, format="json")
         force_authenticate(request, user=principal)
         response = _view(spec)(request)
         assert response.status_code == 201, response.data
@@ -430,7 +323,7 @@ class TestInputDataOverASeedNamedField:
     def test_an_owned_field_it_declines_is_absent_not_the_client_s(self) -> None:
         principal = User.objects.create(username="ada")
         response, received = _post_as(
-            principal, self._spec(_declines_owned_user), {"title": "t", "user": 7}
+            principal, self._spec(_declines_owned_owner), {"title": "t", "owner": 7}
         )
         assert response.status_code == 204, response.data
         assert received == {"title": "t"}
@@ -438,16 +331,16 @@ class TestInputDataOverASeedNamedField:
     def test_a_declinable_field_it_declines_stays_the_client_s(self) -> None:
         principal = User.objects.create(username="ada")
         response, received = _post_as(
-            principal, self._spec(_declines_user), {"title": "t", "user": 7}
+            principal, self._spec(_declines_owner), {"title": "t", "owner": 7}
         )
         assert response.status_code == 204, response.data
-        assert received == {"title": "t", "user": 7}
+        assert received == {"title": "t", "owner": 7}
 
-    @pytest.mark.parametrize("extra", [{}, {"user": 7}], ids=["plain", "seed-named"])
+    @pytest.mark.parametrize("extra", [{}, {"owner": 7}], ids=["plain", "another-field"])
     def test_an_owned_parameter_it_declines_never_takes_the_client_s_value(
         self, extra: dict[str, Any]
     ) -> None:
-        """Beside a seed-named field too."""
+        """Beside another field too."""
         principal = User.objects.create(username="ada")
         response, received = _post_as(
             principal, self._spec(_declines_title), {"title": "from the client", **extra}
@@ -550,7 +443,7 @@ class TestTheArgumentsAreReadAsTheKernelReadsAWire:
         assert received == {"name": "Ada", "author": 4}
         assert seen_kwargs == {"author": "4", "tenant": "acme"}
 
-    def test_a_capture_outranks_the_body(self) -> None:
+    def test_a_body_contradicting_a_capture_is_refused(self) -> None:
         received: dict[str, Any] = {}
         spec = ServiceSpec(
             service=lambda *, author: received.update(author=author),
@@ -558,8 +451,9 @@ class TestTheArgumentsAreReadAsTheKernelReadsAWire:
             reads=Parameters.of(Parameter("author", "integer", required=True)),
         )
         response = _post(_view(spec), {"author": 9}, author="4")
-        assert response.status_code == 204, response.data
-        assert received == {"author": 4}
+        assert response.status_code == 400, response.data
+        assert list(response.data) == ["author"]
+        assert received == {}
 
     def test_a_capture_on_a_json_body_is_coerced(self) -> None:
         received: dict[str, Any] = {}
@@ -572,7 +466,7 @@ class TestTheArgumentsAreReadAsTheKernelReadsAWire:
         assert response.status_code == 204, response.data
         assert received == {"draft": True}
 
-    def test_a_capture_outranks_a_form_body(self) -> None:
+    def test_a_form_body_contradicting_a_capture_is_refused(self) -> None:
         received: dict[str, Any] = {}
         spec = ServiceSpec(
             service=lambda *, author: received.update(author=author),
@@ -580,8 +474,9 @@ class TestTheArgumentsAreReadAsTheKernelReadsAWire:
             reads=Parameters.of(Parameter("author", "integer", required=True)),
         )
         response = _post(_view(spec), {"author": "9"}, format="multipart", author="4")
-        assert response.status_code == 204, response.data
-        assert received == {"author": 4}
+        assert response.status_code == 400, response.data
+        assert list(response.data) == ["author"]
+        assert received == {}
 
 
 class TestAManySpec:

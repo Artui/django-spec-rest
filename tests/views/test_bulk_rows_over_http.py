@@ -106,30 +106,12 @@ def test_a_body_that_is_no_list_beside_view_input_data_is_refused_as_without_it(
     assert response.data["items"][0].code == "not_a_list"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "service_specs/serializer_validator.py: a bulk row's writable field named like a "
-        "dispatcher seed is an unknown argument, dropped under the edge's IGNORE and so "
-        "refused as required; the kernel route holds no per-row body for the Validator "
-        "to bind it from"
-    ),
-)
 def test_a_bulk_row_s_writable_user_validates_from_the_body() -> None:
     response = _post(_view(_UserRow), [{"title": "a", "user": 3}])
     assert response.status_code == 201
     assert response.data == [{"title": "a", "user": 3}]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason=(
-        "service_specs/serializer_validator.py: a bulk row's optional writable field named "
-        "like a dispatcher seed is an unknown argument, dropped under the edge's IGNORE, so "
-        "the row validates without the value the client sent"
-    ),
-)
 def test_a_bulk_row_s_optional_writable_user_keeps_its_value() -> None:
     response = _post(_view(_OptionalUserRow), [{"title": "a", "user": 3}])
     assert response.status_code == 201, response.data

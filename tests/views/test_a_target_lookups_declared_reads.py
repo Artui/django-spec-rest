@@ -72,14 +72,16 @@ def _put(seen: dict[str, Any], url: str, body: dict[str, Any], fmt: str, **route
 
 
 @pytest.mark.parametrize("fmt", ["json", "multipart"])
-def test_a_route_capture_of_a_lookup_read_goes_over_the_query_string(fmt: str) -> None:
+def test_a_query_string_contradicting_a_captured_lookup_read_is_refused(fmt: str) -> None:
     seen: dict[str, Any] = {}
     post = Post.objects.create(title="a")
+    body = {"body": "x", "q": "from-body"}
 
-    response = _put(seen, "/?q=from-query&org=from-query", _SENT, fmt, pk=post.pk, org="from-route")
+    response = _put(seen, "/?q=from-query&org=from-query", body, fmt, pk=post.pk, org="from-route")
 
-    assert response.status_code == 200, response.data
-    assert (seen["q"], seen["org"]) == ("from-query", "from-route")
+    assert response.status_code == 400, response.data
+    assert list(response.data) == ["org"]
+    assert "q" not in seen
 
 
 @pytest.mark.parametrize("fmt", ["json", "multipart"])
@@ -107,13 +109,13 @@ def test_a_body_value_never_reaches_the_lookup_the_route_or_the_query_string(fmt
 
 
 @pytest.mark.parametrize("fmt", ["json", "multipart"])
-def test_a_body_value_never_chooses_the_row(fmt: str) -> None:
-    """The body's ``pk`` names another row; the route's is the one found."""
+def test_a_body_naming_another_row_is_refused(fmt: str) -> None:
+    """The body's ``pk`` names another row than the route's."""
     seen: dict[str, Any] = {}
     post = Post.objects.create(title="a")
     other = Post.objects.create(title="b")
 
     response = _put(seen, "/", {"body": "x", "pk": other.pk}, fmt, pk=post.pk)
 
-    assert response.status_code == 200, response.data
-    assert response.data["id"] == post.pk
+    assert response.status_code == 400, response.data
+    assert list(response.data) == ["pk"]

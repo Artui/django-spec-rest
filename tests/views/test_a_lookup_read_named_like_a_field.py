@@ -97,7 +97,7 @@ def test_the_route_scopes_the_lookup_and_the_body_fills_the_field(fmt: str) -> N
 
 
 @pytest.mark.django_db
-def test_a_body_value_never_moves_a_captured_lookup() -> None:
+def test_a_body_contradicting_a_captured_lookup_is_refused() -> None:
     seen: dict[str, Any] = {}
     post = Post.objects.create(title="old")
     Post.objects.create(title="other")
@@ -109,8 +109,9 @@ def test_a_body_value_never_moves_a_captured_lookup() -> None:
         current="old",
     )
 
-    assert response.status_code == 200, response.data
-    assert seen["lookup"] == {"pk": post.pk, "current": "old"}
+    assert response.status_code == 400, response.data
+    assert sorted(response.data) == ["current", "pk"]
+    assert "lookup" not in seen
 
 
 @pytest.mark.django_db
