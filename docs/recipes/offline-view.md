@@ -116,7 +116,8 @@ The HTTP route keeps the original spec, whose view is the request's. The MCP
 or agent mount registers the copy, so the tool lists `club` as a required
 argument. `build` runs before any check, so it scopes its lookup to the
 caller: a club the caller is not in raises the same not-found as one that does
-not exist, and tells nothing about which exist. A missing row is raised as
+not exist, and tells nothing about which exist. `dispatch` answers a missing row
+`kind="not_found"`; `check_call` and `bind_arguments` raise it as
 `ContextRowNotFound`, a `ServiceNotFound`.
 
 `tests/recipes/test_caller_picks_the_scope.py` serves the one spec over HTTP
