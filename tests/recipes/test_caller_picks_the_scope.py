@@ -121,3 +121,20 @@ def test_a_route_refuses_a_call_naming_no_club() -> None:
     ana = User.objects.create(username="ana")
     status, body = _served(ClubPostsByCallerView, APIRequestFactory().get("/"), ana)
     assert (status, body) == (400, {"club": ["This field is required."]})
+
+
+def test_a_route_capture_of_the_club_fills_it_and_ignores_one_sent_beside_it() -> None:
+    mine = _club("ana", "Mine")
+    theirs = _club("bo", "Theirs")
+    ana = User.objects.create(username="ana")
+    get = APIRequestFactory().get
+
+    def served(capture: int, sent: int) -> tuple[int, Any]:
+        request = get("/", {"club": sent})
+        force_authenticate(request, user=ana)
+        response = ClubPostsByCallerView.as_view()(request, club=str(capture))
+        response.render()
+        return response.status_code, json.loads(response.content)
+
+    assert served(mine.pk, theirs.pk) == (200, [{"title": "Mine"}])
+    assert served(theirs.pk, mine.pk) == (404, {"detail": "Not found."})
