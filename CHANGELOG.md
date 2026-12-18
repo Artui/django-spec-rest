@@ -11,8 +11,13 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+### Changed
+
+- **The kernel floor is `django-service-specs>=0.47.0`**, which ships `ContextRowNotFound`, a `ServiceNotFound` for a scope that does not exist. It answers 404 as `ServiceNotFound` does; nothing else is owed from 0.42.0 to 0.47.0.
+
 ### Documentation
 
+- **The stand-in view recipe covers a scope the caller names.** `ContextArguments` builds the view from the call's arguments; the page says when to use `reads`, `offline_view` and `ContextArguments`.
 - The README no longer opens by saying the same thing twice.
 
 ## [0.19.0] — 2026-12-09

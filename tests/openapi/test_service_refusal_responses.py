@@ -10,6 +10,7 @@ from django.urls import path
 from django_service_specs import (
     ActionUnavailable,
     AdditionalInputRequired,
+    ContextRowNotFound,
     DataclassValidator,
     ServiceConflict,
     ServiceError,
@@ -53,6 +54,11 @@ _CASES: dict[str, tuple[ServiceError, int, Any]] = {
     ),
     "additional-input-bare": (AdditionalInputRequired("Need a date."), 422, ServiceErrorSerializer),
     "not-found": (ServiceNotFound("No such task."), 404, ServiceNotFoundSerializer),
+    "context-row-not-found": (
+        ContextRowNotFound("No such club."),
+        404,
+        ServiceNotFoundSerializer,
+    ),
     "conflict": (ServiceConflict("Taken."), 409, ServiceConflictSerializer),
     "action-unavailable": (
         ActionUnavailable("Closed.", code="closed"),
