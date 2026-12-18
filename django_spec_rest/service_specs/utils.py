@@ -163,6 +163,10 @@ def call_base_context(*, view: Any, request: Any) -> dict[str, Any]:
     return dict(context)
 
 
+_ABSENT = object()
+"""No entry of the route's own context: a layer's value is never this object."""
+
+
 def _context_for(call_context: dict[str, Any] | None, *, view: Any, request: Any) -> dict[str, Any]:
     """The dict a serializer of the call is built with: ``call_context`` itself, else a copy."""
     base = call_base_context(view=view, request=request)
@@ -284,11 +288,13 @@ def serializer_context(
         request = offline.request
         view = offline.view if view is None else view
     context = _context_for(call_context if shared else None, view=view, request=request)
+    route = edge_call_state().call_context or {}
     context.update(
         {
             key: value
             for key, value in (view_layers or {}).items()
-            if key != "format" and not (shared and key == TRANSPORT_KEY)
+            if key != "format"
+            and not (shared and (key == TRANSPORT_KEY or value is route.get(key, _ABSENT)))
         }
     )
     if provider is not None:
