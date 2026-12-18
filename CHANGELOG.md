@@ -11,6 +11,8 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+## [0.21.0] — 2026-12-18
+
 ### Added
 
 - **A route serves a spec declaring `context_arguments`**, the caller naming the scope: in the query string on a read, in the body on a write. The edge's admission check asks `build` once and hands its answer on, so every stage reads the view `build` returned. A scope that finds no row, or one that is not the caller's, answers 404 alike.
@@ -1291,7 +1293,8 @@ lists each with what a project rewrites.
 - **The package is no longer a Django app.** It has no models, migrations,
   templates, static files or URLs, so it needs no `INSTALLED_APPS` entry.
 
-[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/Artui/django-spec-rest/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/Artui/django-spec-rest/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/Artui/django-spec-rest/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Artui/django-spec-rest/compare/v0.17.0...v0.18.0
