@@ -105,8 +105,8 @@ on every request, and decides none of it itself.
   (`get_service_kwargs`, `get_input_data`) answers.
 - **A capture or context argument named like one of those is refused**, with
   `ImproperlyConfigured` on the request, since the route would contradict the
-  server's own value on every call. Drop the capture, or stop filling the name
-  from the server.
+  server's own value on every call. Rename the capture in the URLconf, or stop
+  filling the name from the server.
 - **A capture named like a Validator field** stays a namesake: no argument,
   never compared, and the field is the body's
   ([above](#what-the-edge-reads-from-a-request)).
