@@ -33,9 +33,8 @@ from django_spec_rest.service_specs.utils import (
 )
 from django_spec_rest.types.json_schema_registry import JsonSchemaRegistry
 
-# What this Validator binds into the call's pool: the bound serializer. A field
-# of that name is the serializer's alone, never a parameter, and a validated key
-# of that name is handed on in ``data`` alone.
+# What this Validator binds into the call's pool: the bound serializer. A validated key of
+# that name is handed on in ``data`` alone; the edge refuses a field of that name.
 BOUND: frozenset[str] = frozenset({"serializer"})
 
 
@@ -237,18 +236,15 @@ class SerializerValidator(Validator):
         service for another principal is described unbound
         (test_a_kernel_call_of_the_view_s_own_spec_for_another_principal_is_never_described_under_the_view_s_request).
 
-        A field named like a seed of the call is no parameter: one of the
-        dispatcher's own names (``RESERVED_POOL_SEEDS``, the ``user`` case of
-        test_a_writable_field_named_like_a_seed_validates_into_data) and the
-        ``serializer`` this Validator binds (``BOUND``,
-        test_an_input_field_named_serializer_validates_into_data) always, and each of
-        ``excluded``, the names a caller's registered seeds take
-        (test_a_field_the_validator_excludes_is_unsendable_when_required). The
-        kernel refuses a parameter a seed occupies, where a serializer was
-        always free to declare such a field: the client sent its value, the
-        serializer validated it into ``data``, and the seed kept its own. So
-        the field is the serializer's alone, read from the body the edge hands
-        it (``validator_input``), and never meets the seed in the call's pool.
+        Every input field is a parameter, so a field named like one of the
+        dispatcher's own seeds (``user``, ``result``) is refused by the kernel as
+        any such parameter is, and one named like a name the edge reads itself
+        (``serializer``, ``action``, ``transport``) by the edge
+        (test_argument_sources_over_http). Only each of ``excluded``, the names a
+        caller's registered seeds take, is no parameter
+        (test_a_field_the_validator_excludes_is_unsendable_when_required): the
+        field is the serializer's alone, read from the body the edge hands it
+        (``validator_input``), and never meets the seed in the call's pool.
 
         ``lenient`` declares each field by name alone - any value, optional,
         nullable - so the kernel's shape check passes every value through and
@@ -271,8 +267,7 @@ class SerializerValidator(Validator):
     def unsendable(self) -> frozenset[str]:
         """The required input fields no call on the kernel route can send.
 
-        A field named like a seed (``RESERVED_POOL_SEEDS``, ``BOUND`` or
-        ``excluded``) is no parameter (see ``parameters()``), so the kernel has
+        A field named in ``excluded`` is no parameter (see ``parameters()``), so the kernel has
         nowhere to take its value from, while an HTTP body carries it
         by name. Where the serializer *requires* such a field, a call
         through the kernel's ``dispatch`` is refused for it however it is made.
@@ -285,8 +280,7 @@ class SerializerValidator(Validator):
         - **Only what ``parameters()`` omits.** A field the Validator declares
           a parameter for is never named, even one a seed, a server argument or
           a call seed then fills: a field named like a *registered* seed is
-          one unless the caller names it in ``excluded``. A required field called ``serializer``
-          or ``user`` is named.
+          one unless the caller names it in ``excluded``.
         - **Required only.** An optional field, one with a default, a
           ``read_only`` field and a ``HiddenField`` are no input to require
           (test_an_optional_field_is_not_unsendable,
@@ -314,10 +308,10 @@ class SerializerValidator(Validator):
 
     def _seeded(self) -> frozenset[str]:
         """The field names this Validator leaves out of ``parameters()``: the one list written."""
-        return RESERVED_POOL_SEEDS | BOUND | self.excluded
+        return self.excluded
 
     def _walk(self, call_context: dict[str, Any] | None = None) -> Parameters:
-        """Every input field of the serializer as a Parameter, seed-named ones included."""
+        """Every input field of the serializer as a Parameter, ``excluded`` ones included."""
         return input_parameters(
             describe_serializer(self.serializer, self, call_context=call_context),
             registry=self.json_schema_registry,

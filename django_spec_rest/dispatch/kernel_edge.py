@@ -19,15 +19,17 @@ from django_service_specs.dispatch.grant import Grant
 from django_service_specs.dispatch.resolve_target import resolve_target
 from django_service_specs.dispatch.resolved_target import ResolvedTarget
 from django_service_specs.flat.flat_arguments import flat_arguments
-from django_service_specs.parameters.coerce_flat import coerce_flat
 from django_service_specs.parameters.invalid_arguments import InvalidArguments
 from django_service_specs.parameters.parameters import Parameters
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS, PoolSeeds
 from django_service_specs.pool.provider_keys import provider_keys
-from django_service_specs.specs.route_captures import route_captures
+from django_service_specs.sources.check_sources import check_sources
+from django_service_specs.sources.merge_sources import merge_sources
 from django_service_specs.specs.selector_spec import SelectorSpec as KernelSelectorSpec
+from django_service_specs.specs.server_owned_keys import server_owned_keys
 from django_service_specs.specs.service_spec import ServiceSpec as KernelServiceSpec
 from django_service_specs.types.dispatch_error import DispatchError
+from django_service_specs.types.transport_key import TRANSPORT_KEY
 from django_service_specs.types.unknown_arguments import UnknownArguments
 from django_service_specs.types.unset import UNSET
 from django_service_specs.validation.validator_parameters import validator_parameters
@@ -38,7 +40,7 @@ from django_spec_rest.dispatch.kernel_refusals import RefusedCall, answering_ref
 from django_spec_rest.service_specs.recording_spec import KernelSpec, recording_spec
 from django_spec_rest.service_specs.register_drf_row_errors import register_drf_row_errors
 from django_spec_rest.service_specs.seed_named_fields import seed_named_fields
-from django_spec_rest.service_specs.serializer_validator import SerializerValidator
+from django_spec_rest.service_specs.serializer_validator import BOUND, SerializerValidator
 from django_spec_rest.service_specs.utils import (
     EDGE_CALL,
     SERIALIZER_CONTEXT_SEED,
@@ -55,6 +57,10 @@ from django_spec_rest.types.view_hooks import ViewHooks
 # This package has no ``AppConfig`` to register from, and the edge is where a
 # nested write's DRF row refusals first need the kernel to know them. Idempotent.
 register_drf_row_errors()
+
+MOUNT_NAMES = BOUND | {"action", TRANSPORT_KEY}
+"""The names this mount reads itself, which no parameter or field may take: the serializer the
+spec's Validator binds, and the call context's ``action`` and ``transport``."""
 
 UNKNOWN_ARGUMENTS = UnknownArguments.IGNORE
 """What the kernel route does with an argument the spec declares no parameter for.
@@ -74,43 +80,47 @@ def kernel_arguments(
     request: Request,
     input_data: Mapping[str, Any] | None = None,
     query: QueryDict | None = None,
+    pool_seeds: PoolSeeds = DEFAULT_POOL_SEEDS,
 ) -> tuple[dict[str, Any], tuple[Any, Any] | None]:
     """The arguments a request makes for ``spec``, and the body its serializer binds, if any."""
     call_context = edge_call_state().call_context
     parameters: Parameters = spec.parameters(call_context=call_context)
-    captured = getattr(view, "kwargs", None) or {}
-    arguments_named, _ = route_captures(spec, captured, call_context=call_context)
-    route = {name: value for name, value in captured.items() if name in arguments_named}
+    route = getattr(view, "kwargs", None) or {}
+    server = dict(input_data or {})
+    owned = server_owned_keys(spec, pool_seeds=pool_seeds, call_context=call_context) | set(server)
+    check_sources(
+        spec, captures=route, server_owned=owned, reserved=MOUNT_NAMES, call_context=call_context
+    )
+
+    def merged(sent: Mapping[str, Any], *, flat: bool = True) -> dict[str, Any]:
+        return merge_sources(
+            spec, route=route, sent=sent, server_owned=owned, flat=flat, call_context=call_context
+        )
+
     if isinstance(spec, KernelSelectorSpec):
-        return coerce_flat(
-            parameters,
-            {
-                **flat_arguments(parameters, request.query_params if query is None else query),
-                **route,
-            },
+        return merged(
+            flat_arguments(parameters, request.query_params if query is None else query)
         ), None
     body: Any = request.data
-    server = dict(input_data or {})
     if spec.many:
         if server and isinstance(body, list):
             body = [{**row, **server} if isinstance(row, Mapping) else row for row in body]
-        return {spec.many_argument: body, **coerce_flat(parameters, route)}, None
+        return {spec.many_argument: body, **merged({})}, None
     reads = _target_reads(spec, call_context)
-    scope = {
-        **{
+    scope = merged(
+        {
             name: value
             for name, value in flat_arguments(reads, request.query_params).items()
             if name in reads.names()
-        },
-        **route,
-    }
+        }
+    )
     if isinstance(body, MultiValueDict):
-        flat = _unscoped(flat_arguments(parameters, body), reads)
+        flat = flat_arguments(parameters, body)
         if isinstance(spec.validator, SerializerValidator):
             flat = read_form_spellings(spec.validator, body, flat, call_context=call_context)
-        sent = coerce_flat(parameters, {**_checked_boxes(parameters, flat), **scope})
+        sent = {**_unscoped(merged(_checked_boxes(parameters, flat)), reads), **scope}
     elif isinstance(body, Mapping):
-        sent = {**_unscoped(body, reads), **coerce_flat(parameters, scope)}
+        sent = {**_unscoped(merged(body, flat=False), reads), **scope}
     else:
         raise DispatchError(f"The body must be an object; got {type(body).__name__}.")
     sent.update(server)
@@ -259,7 +269,12 @@ def _read_call(
         state.describing = (*state.describing, state.validator)
     try:
         arguments, held = kernel_arguments(
-            dispatched, view=view, request=request, input_data=server, query=query
+            dispatched,
+            view=view,
+            request=request,
+            input_data=server,
+            query=query,
+            pool_seeds=pool_seeds,
         )
     except DispatchError:
         judge_without_arguments(

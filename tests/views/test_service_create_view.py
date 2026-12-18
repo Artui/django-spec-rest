@@ -200,16 +200,6 @@ class TestTheViewsHookChains:
         assert response.status_code == 201
         assert response.data == {"data": {"name": "pinned"}, "name": "pinned"}
 
-    def test_a_get_service_kwargs_value_named_like_a_seed_field_pins_it(self) -> None:
-        class _Owned(serializers.Serializer):
-            user = serializers.IntegerField()
-
-        view = _view(
-            _spec(lambda *, data: dict(data), validator=SerializerValidator(_Owned)),
-            get_service_kwargs=lambda self: {"user": 7},
-        )
-        assert _post(view, {"user": 1}).data == {"user": 7}
-
     def test_a_get_service_kwargs_value_named_like_a_spec_read_pins_it(self) -> None:
         """A hook's key naming one of the spec's own reads, not a Validator field."""
         seen: dict[str, Any] = {}

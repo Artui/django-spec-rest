@@ -336,7 +336,7 @@ def test_a_target_lookup_reads_the_route_under_the_switch() -> None:
     )
     author = Author.objects.create(name="a")
     view = ServiceUpdateView.as_view(spec=spec, lenient_json_body=True)
-    request = _factory.patch("/", {"name": 7, "pk": 999999}, format="json")
+    request = _factory.patch("/", {"name": 7, "pk": author.pk}, format="json")
     assert view(request, pk=str(author.pk)).status_code == 200
     assert _SEEN["instance"] == author
     assert _SEEN["data"] == {"name": "7"}

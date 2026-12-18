@@ -134,6 +134,10 @@ tests/recipes/caller_picks_the_scope.py:route
 - **The caller names the scope** in the query string on a read
   (`GET /posts/?club=3`) and in the body on a write
   (`{"club": 3, "title": "..."}`), as any argument of the spec.
+- **A route capturing the scope fills it**, as it fills a read: on
+  `clubs/<int:club>/posts/` a `club` the caller also sends must agree with the
+  route's, and a differing one answers 400 naming `club`
+  ([where an argument comes from](../concepts.md#where-an-argument-comes-from)).
 - **`build` runs once per request.** The edge's admission check hands its
   answer on to the call, so the checks, the providers, the serializers and the
   service all read the view `build` returned, never the route's own.

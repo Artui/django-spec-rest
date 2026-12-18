@@ -46,8 +46,8 @@ factory = APIRequestFactory()
 _OPEN = (Unrestricted(),)
 
 
-def test_another_validator_s_body_is_stripped_of_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Only a ``SerializerValidator`` leaves a writable field out of its parameters."""
+def test_a_body_key_named_like_a_seed_is_dropped_unseen(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The server's ``user`` outranks the caller's silently, even where unknowns are refused."""
     monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", UnknownArguments.REJECT)
 
     @dataclass
@@ -59,19 +59,19 @@ def test_another_validator_s_body_is_stripped_of_nothing(monkeypatch: pytest.Mon
     )
     view = type("_View", (_CreateView,), {"spec": spec}).as_view()
     response = view(factory.post("/", {"title": "t", "user": 1}, format="json"))
-    assert response.status_code == 400
-    assert "Unknown argument." in str(response.data["user"])
+    assert response.status_code == 204, response.data
 
 
-def test_a_read_only_field_named_like_a_seed_is_none_the_body_sends() -> None:
-    """A read-only field takes nothing from a body, so no seed-named field is held for it."""
+def test_a_read_only_field_the_validator_excludes_is_none_the_body_sends() -> None:
+    """A read-only field takes nothing from a body, so no excluded field is held for it."""
 
     class _Input(serializers.Serializer):
         title = serializers.CharField()
-        user = serializers.IntegerField(read_only=True)
-        result = serializers.IntegerField()
+        tenant = serializers.IntegerField(read_only=True)
+        region = serializers.IntegerField()
 
-    assert seed_named_fields(SerializerValidator(_Input)) == frozenset({"result"})
+    excluded = frozenset({"tenant", "region"})
+    assert seed_named_fields(SerializerValidator(_Input, excluded=excluded)) == {"region"}
 
 
 def _parts(body: Any, *, user: Any = None) -> dict[str, Any]:
@@ -104,22 +104,6 @@ def test_the_call_s_context_is_the_dict_handed_over() -> None:
     assert seen["view"] is parts["view"]
 
 
-def test_a_seed_named_field_validates_from_the_body() -> None:
-    class _Input(serializers.Serializer):
-        title = serializers.CharField()
-        user = serializers.IntegerField()
-
-    received: dict[str, Any] = {}
-    principal = User.objects.create(username="ada")
-    spec = ServiceSpec(
-        service=lambda *, data, user: received.update(data=data, user=user),
-        permissions=_OPEN,
-        validator=SerializerValidator(_Input),
-    )
-    dispatch_kernel_spec(spec, **_parts({"title": "t", "user": 7}, user=principal))
-    assert received == {"data": {"title": "t", "user": 7}, "user": principal}
-
-
 def test_a_refused_argument_leaves_as_drf_s_400() -> None:
     with pytest.raises(DRFInvalidArguments) as raised:
         dispatch_kernel_spec(_CREATE, **_parts({}))
@@ -148,7 +132,7 @@ def test_the_edge_s_state_ends_with_the_call(outcome: str) -> None:
 
     class _Input(serializers.Serializer):
         title = serializers.CharField()
-        user = serializers.IntegerField()
+        owner = serializers.IntegerField()
 
     def service(*, data: Any) -> None:
         if outcome == "raised":
@@ -157,12 +141,12 @@ def test_the_edge_s_state_ends_with_the_call(outcome: str) -> None:
             raise DispatchError("Not this way.")
 
     spec = ServiceSpec(service=service, permissions=_OPEN, validator=SerializerValidator(_Input))
-    assert _dispatch_then_state(spec, **_parts({"title": "t", "user": 1})) is None
+    assert _dispatch_then_state(spec, **_parts({"title": "t", "owner": 1})) is None
 
 
-class _UserPk(serializers.Serializer):
+class _OwnerPk(serializers.Serializer):
     title = serializers.CharField()
-    user = serializers.IntegerField(required=False)
+    owner = serializers.IntegerField(required=False)
 
 
 def test_the_provider_is_called_once_and_its_value_binds() -> None:
@@ -170,27 +154,27 @@ def test_the_provider_is_called_once_and_its_value_binds() -> None:
     calls: list[Any] = []
     received: dict[str, Any] = {}
 
-    def user_pk(*, user: Any) -> dict[str, Any]:
+    def owner_pk(*, user: Any) -> dict[str, Any]:
         calls.append(user)
-        return {"user": user.pk}
+        return {"owner": user.pk}
 
     principal = User.objects.create(username="ada")
     spec = ServiceSpec(
         service=lambda *, data: received.update(data),
         permissions=_OPEN,
-        validator=SerializerValidator(_UserPk),
-        input_data=user_pk,
+        validator=SerializerValidator(_OwnerPk),
+        input_data=owner_pk,
     )
-    dispatch_kernel_spec(spec, **_parts({"title": "t", "user": 7}, user=principal))
+    dispatch_kernel_spec(spec, **_parts({"title": "t", "owner": 7}, user=principal))
     assert calls == [principal]
-    assert received == {"title": "t", "user": principal.pk}
+    assert received == {"title": "t", "owner": principal.pk}
 
 
 def test_a_spec_s_recording_twin_is_built_once_and_dropped_with_it() -> None:
     spec = ServiceSpec(
         service=lambda *, data: None,
         permissions=_OPEN,
-        validator=SerializerValidator(_UserPk),
+        validator=SerializerValidator(_OwnerPk),
         input_data=lambda: {},
     )
     twin = recording_spec(spec)
@@ -212,7 +196,7 @@ def test_a_stale_entry_under_a_live_spec_s_id_is_not_its_twin(
         return ServiceSpec(
             service=lambda *, data: None,
             permissions=_OPEN,
-            validator=SerializerValidator(_UserPk),
+            validator=SerializerValidator(_OwnerPk),
             input_data=lambda: {},
         )
 
@@ -221,7 +205,7 @@ def test_a_stale_entry_under_a_live_spec_s_id_is_not_its_twin(
     monkeypatch.setitem(
         recording_spec_module._RECORDING,
         id(live),
-        (weakref.ref(other), {(frozenset({"title", "user"}), False): stale}),
+        (weakref.ref(other), {(frozenset({"title", "owner"}), False): stale}),
     )
     twin = recording_spec(live)
     assert twin is not stale
@@ -247,7 +231,7 @@ def test_a_spec_with_nothing_to_record_is_dispatched_as_it_is() -> None:
     for unrecorded in (
         _ONE,
         spec(many=True, **provided),
-        spec(validator=SerializerValidator(_UserPk)),
+        spec(validator=SerializerValidator(_OwnerPk)),
         spec(validator=SerializerValidator(_ReadsOnly), input_data=lambda: {}),
         spec(validator=DataclassValidator(_TitleIn), input_data=lambda: {}),
     ):
@@ -256,25 +240,25 @@ def test_a_spec_with_nothing_to_record_is_dispatched_as_it_is() -> None:
     assert recording_spec(recorded) is not recorded
 
 
-class _StaffSeeds(serializers.Serializer):
-    """Declares a seed-named ``user`` for every caller, and a ``result`` for staff only."""
+class _StaffFields(serializers.Serializer):
+    """Declares an ``owner`` for every caller, and a ``reviewer`` for staff only."""
 
     title = serializers.CharField()
-    user = serializers.CharField(required=False)
+    owner = serializers.CharField(required=False)
 
     def get_fields(self) -> dict[str, serializers.Field]:
         fields = super().get_fields()
         if self.context["request"].user.is_staff:
-            fields["result"] = serializers.CharField(required=False)
+            fields["reviewer"] = serializers.CharField(required=False)
         return fields
 
 
-def _staff_seeds(received: dict[str, Any]) -> ServiceSpec:
+def _staff_fields(received: dict[str, Any]) -> ServiceSpec:
     return ServiceSpec(
         service=lambda *, data: received.update(data),
         permissions=_OPEN,
-        validator=SerializerValidator(_StaffSeeds),
-        input_data=lambda: {"user": "server-user", "result": "server-result"},
+        validator=SerializerValidator(_StaffFields),
+        input_data=lambda: {"owner": "server-owner", "reviewer": "server-reviewer"},
     )
 
 
@@ -282,30 +266,30 @@ def test_the_twin_records_the_fields_the_call_s_own_serializer_declares() -> Non
     """The twin is built inside the call, from the serializer described with the call's request."""
     received: dict[str, Any] = {}
     staff = User.objects.create(username="staff", is_staff=True)
-    body = {"title": "t", "user": "client-user", "result": "client-result"}
-    dispatch_kernel_spec(_staff_seeds(received), **_parts(body, user=staff))
-    assert received == {"title": "t", "user": "server-user", "result": "server-result"}
+    body = {"title": "t", "owner": "client-owner", "reviewer": "client-reviewer"}
+    dispatch_kernel_spec(_staff_fields(received), **_parts(body, user=staff))
+    assert received == {"title": "t", "owner": "server-owner", "reviewer": "server-reviewer"}
 
 
 def test_one_spec_s_twin_records_what_each_call_s_serializer_declares() -> None:
     """The first call's fields do not decide what a later call records."""
     received: dict[str, Any] = {}
-    spec = _staff_seeds(received)
+    spec = _staff_fields(received)
     plain = User.objects.create(username="plain")
     staff = User.objects.create(username="staff", is_staff=True)
-    dispatch_kernel_spec(spec, **_parts({"title": "t", "user": "client-user"}, user=plain))
-    assert received == {"title": "t", "user": "server-user"}
+    dispatch_kernel_spec(spec, **_parts({"title": "t", "owner": "client-owner"}, user=plain))
+    assert received == {"title": "t", "owner": "server-owner"}
     received.clear()
-    body = {"title": "t", "user": "client-user", "result": "client-result"}
+    body = {"title": "t", "owner": "client-owner", "reviewer": "client-reviewer"}
     dispatch_kernel_spec(spec, **_parts(body, user=staff))
-    assert received == {"title": "t", "user": "server-user", "result": "server-result"}
+    assert received == {"title": "t", "owner": "server-owner", "reviewer": "server-reviewer"}
 
 
 def test_a_provider_answering_no_mapping_is_the_kernel_s_to_refuse() -> None:
     spec = ServiceSpec(
         service=lambda *, data: None,
         permissions=_OPEN,
-        validator=SerializerValidator(_UserPk),
+        validator=SerializerValidator(_OwnerPk),
         input_data=lambda: None,
     )
     with pytest.raises(ImproperlyConfigured, match="returned NoneType"):

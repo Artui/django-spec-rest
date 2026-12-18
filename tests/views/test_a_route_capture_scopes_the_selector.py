@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any, TypedDict
 
 import pytest
+from django.core.exceptions import ImproperlyConfigured
 from django_service_specs import Parameter, Parameters, SelectorKind, SelectorSpec, Unrestricted
 from rest_framework import serializers
 from rest_framework.test import APIRequestFactory
@@ -26,7 +27,7 @@ class _AuthorScope(TypedDict):
     author_pk: int
 
 
-def test_the_spec_s_provider_outranks_the_route() -> None:
+def test_a_route_capturing_what_the_spec_s_provider_fills_is_refused() -> None:
     a1, a2 = Author.objects.create(name="a1"), Author.objects.create(name="a2")
     Post.objects.create(title="a1-post", author=a1)
     Post.objects.create(title="a2-post", author=a2)
@@ -43,6 +44,5 @@ def test_the_spec_s_provider_outranks_the_route() -> None:
         presenter=SerializerPresenter(_PostOut),
     )
     view = type("_View", (SelectorListView,), {"spec": spec})
-    response = view.as_view()(APIRequestFactory().get("/"), author_pk=str(a1.pk))
-    assert response.status_code == 200
-    assert response.data == [{"title": "a2-post"}]
+    with pytest.raises(ImproperlyConfigured, match=r"The route captures \['author_pk'\]"):
+        view.as_view()(APIRequestFactory().get("/"), author_pk=str(a1.pk))

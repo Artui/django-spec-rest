@@ -218,7 +218,7 @@ class TestBulkCollectionTargets:
         )
         assert list(Post.objects.values_list("title", flat=True)) == ["kept"]
 
-    def test_a_route_capture_outranks_the_body_s_value(self) -> None:
+    def test_a_body_contradicting_a_route_capture_is_refused(self) -> None:
         mine = Author.objects.create(name="mine")
         Post.objects.create(title="kept", author=Author.objects.create(name="other"))
         spec = ServiceSpec(
@@ -232,7 +232,9 @@ class TestBulkCollectionTargets:
         )
         other = Post.objects.get().author_id
         request = factory.delete("/", {"author": other}, format="json")
-        assert _view(ServiceDeleteView, spec)(request, author=mine.pk).status_code == 204
+        response = _view(ServiceDeleteView, spec)(request, author=mine.pk)
+        assert response.status_code == 400, response.data
+        assert list(response.data) == ["author"]
         assert Post.objects.filter(title="kept").exists()
 
     def test_bulk_update_over_a_collection_renders_a_list(self) -> None:

@@ -3,9 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from django.contrib.auth.models import AnonymousUser
 from django_service_specs import (
-    InvalidArguments,
     Parameter,
     Parameters,
     SelectorKind,
@@ -13,7 +11,6 @@ from django_service_specs import (
     ServiceSpec,
     UnknownArguments,
     Unrestricted,
-    dispatch,
 )
 from rest_framework import serializers
 from rest_framework.response import Response
@@ -39,11 +36,6 @@ def policy(request: Any, monkeypatch: pytest.MonkeyPatch) -> UnknownArguments:
 
 
 class _TitleIn(serializers.Serializer):
-    title = serializers.CharField()
-
-
-class _SerializerFieldIn(serializers.Serializer):
-    serializer = serializers.CharField()
     title = serializers.CharField()
 
 
@@ -131,67 +123,3 @@ def test_a_rows_serializer_key_is_unknown(policy: UnknownArguments) -> None:
     else:
         assert response.status_code == 204, response.data
         assert seen == [{"title": "a"}]
-
-
-def _sees_the_bound_serializer(seen: dict[str, Any]) -> ServiceSpec:
-    def service(*, data: Any, serializer: Any) -> None:
-        seen.update(data=dict(data), serializer=type(serializer).__name__)
-
-    return ServiceSpec(
-        service=service,
-        permissions=_OPEN,
-        validator=SerializerValidator(_SerializerFieldIn),
-        atomic=False,
-    )
-
-
-def test_an_input_field_named_serializer_validates_into_data(policy: UnknownArguments) -> None:
-    seen: dict[str, Any] = {}
-
-    response = _post(_sees_the_bound_serializer(seen), {"title": "t", "serializer": "sent"})
-
-    assert response.status_code == 204, response.data
-    assert seen == {
-        "data": {"serializer": "sent", "title": "t"},
-        "serializer": "_SerializerFieldIn",
-    }
-
-
-def test_an_input_field_named_serializer_is_required_in_the_serializers_words(
-    policy: UnknownArguments,
-) -> None:
-    seen: dict[str, Any] = {}
-
-    response = _post(_sees_the_bound_serializer(seen), {"title": "t"})
-
-    assert response.status_code == 400
-    assert response.data == {"serializer": ["This field is required."]}
-    assert seen == {}
-
-
-@pytest.mark.parametrize(
-    ("unknown", "expected"),
-    [
-        (UnknownArguments.REJECT, {"serializer": _UNKNOWN}),
-        (UnknownArguments.IGNORE, {"serializer": ["This field is required."]}),
-    ],
-    ids=["reject", "ignore"],
-)
-def test_off_http_the_field_cannot_be_sent(
-    unknown: UnknownArguments, expected: dict[str, list[str]]
-) -> None:
-    """The kernel's own ``dispatch`` hands a Validator only its parameters."""
-    spec = _sees_the_bound_serializer({})
-
-    with pytest.raises(InvalidArguments) as excinfo:
-        dispatch(
-            spec,
-            principal=AnonymousUser(),
-            arguments={"title": "t", "serializer": "sent"},
-            unknown_arguments=unknown,
-        )
-
-    assert {key: _messages(value) for key, value in excinfo.value.detail.items()} == expected
-    validator = spec.validator
-    assert isinstance(validator, SerializerValidator)
-    assert validator.unsendable == frozenset({"serializer"})

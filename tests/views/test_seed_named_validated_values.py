@@ -97,23 +97,7 @@ class _PickedUserIn(serializers.Serializer):
     user = serializers.PrimaryKeyRelatedField(queryset=User.objects.all())
 
 
-def test_a_writable_field_named_user_is_still_required() -> None:
-    """The field is the serializer's to demand, so leaving it out is refused as DRF refuses it."""
-    response = post(open_spec(lambda *, data: None, _PickedUserIn), {"title": "t"})
-
-    assert response.status_code == 400
-    assert response.data["user"][0].code == "required"
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "the kernel route hands a many spec's rows to the kernel as sent, so a "
-        "row's seed-named field is an unknown argument there, dropped under the "
-        "edge's IGNORE and so refused as required, rather than validated into the row"
-    ),
-)
-def test_a_writable_field_named_user_validates_in_each_row() -> None:
+def test_a_row_s_writable_field_named_user_validates_in_its_row() -> None:
     alice = User.objects.create(username="alice")
     bob = User.objects.create(username="bob")
     seen: dict[str, Any] = {}

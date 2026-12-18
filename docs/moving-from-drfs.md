@@ -452,6 +452,14 @@ The query string is read by the kernel's flat reader:
 - **A body key named `request`, `view` or `serializer` that no field declares
   is dropped**, as any undeclared key is; it never reaches the seed of that
   name.
+- **A writable serializer field named like a dispatcher seed (`user`,
+  `result`, `data` and the rest), or `serializer`, `action` or `transport`, is
+  refused** with `ImproperlyConfigured`, where drfs validated it into `data`
+  beside the seed. Rename the field, with `source=` where `data` must keep the
+  key, or fill it server-side with a `HiddenField`.
+- **A route capture and a body or query value of the same parameter must
+  agree**, where drfs let the route win silently: a differing one answers 400
+  ([where an argument comes from](concepts.md#where-an-argument-comes-from)).
 - **A target selector's filter and its reads come from the route and the query
   string, never the body.** On an update or delete a body value cannot choose
   the row or set the lookup's `filter_set` scope.
@@ -640,11 +648,6 @@ The query string is read by the kernel's flat reader:
   `getattr(self, "initial_data", {})` or `if self.instance is not None:`:
   the serializer that validates is bound to the body and the row, so a field
   the guarded read adds there is required and validated.
-- A `many` spec's row field named like a dispatcher seed, such as `user` or
-  `result`, is dropped from each row: refused as missing where it is required,
-  and validated without the value the client sent where it is optional. Name
-  the field otherwise and give it `source="user"` where the row must still
-  carry that key.
 - The input serializer is built several times per call, to describe its
   fields as well as to validate, so the queries its `__init__` or
   `get_fields` makes run several times. Where their count matters, move them
