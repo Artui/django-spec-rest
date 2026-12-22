@@ -621,6 +621,8 @@
       
         
       
+        
+      
     
     
     
@@ -748,6 +750,34 @@
     
   
     DRF permission classes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/impersonation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Impersonation
   
 
     
@@ -1453,7 +1483,8 @@ sets each on the instance, which outranks the class. A viewset's specs are its
 a viewset declares no <code>spec</code>, and DRF refuses that keyword with a <code>TypeError</code>.</p>
 <h2 id="what-the-edge-reads-from-a-request">What the edge reads from a request<a class="headerlink" href="#what-the-edge-reads-from-a-request" title="Permanent link">&para;</a></h2>
 <p>The view turns the request into the one dict of arguments the kernel's
-<code>dispatch</code> takes, and the principal into <code>request.user</code>:</p>
+<code>dispatch</code> takes. The principal is <code>request.user</code>, or whom the view's
+<a href="../recipes/impersonation/"><code>get_principal</code></a> answers:</p>
 <ul>
 <li><strong>Route captures</strong> the spec declares as parameters (<code>reads</code>, a target
   selector's <code>reads</code>, or <code>context_arguments</code>) are arguments, coerced to their

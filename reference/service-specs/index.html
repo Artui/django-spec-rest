@@ -430,6 +430,8 @@
       
         
       
+        
+      
     
     
     
@@ -557,6 +559,34 @@
     
   
     DRF permission classes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../recipes/impersonation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Impersonation
   
 
     
@@ -2686,7 +2716,12 @@ call that puts either in its context does: a transport running the
 kernel's <code>dispatch</code> carries the request a run arrived on, or a role
 view built for the operation, that way. Each is the seed, else the
 context's entry, and <code>None</code> in either place is no value. A carried
-view, or DRF <code>Request</code>, is asked as it is, with nothing filled onto it. Where the call
+view, or DRF <code>Request</code>, is asked as it is, with nothing filled onto it,
+where its user is the principal asked about. Where it is another, as for each
+other link of an
+<a class="autorefs autorefs-external" href="https://artui.github.io/django-service-specs/reference/#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>, the
+classes are asked against copies whose <code>request.user</code> and
+<code>view.request.user</code> are that principal, and the live pair is left alone. Where the call
 carries one and not the other, the missing half is the offline pair's,
 built as below, so no class is ever handed <code>None</code> for a request or a
 view; where it carries neither, the whole offline pair is asked. The
@@ -3711,7 +3746,13 @@ task runner.</p>
                 <p>Set as <code>request.user</code>, so callables and permissions that read it behave
 as on HTTP. <code>request.auth</code> is <code>None</code>, set without running DRF's
 authenticators, so reading it never replaces this user: a scope
-check off DRF is the transport's to make.</p>
+check off DRF is the transport's to make. An
+<a class="autorefs autorefs-external" href="https://artui.github.io/django-service-specs/reference/#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>
+is <code>request.user</code> whole, as it is <code>user</code> in the call's pool, so code
+expecting one person fails rather than answers for one link. An
+<a class="autorefs autorefs-external" href="https://artui.github.io/django-service-specs/reference/#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a>
+sets its subject, once the project's policy allows it, and stays the
+context's <code>user</code>, the principal to hand <code>dispatch</code>.</p>
               </div>
             </td>
             <td>
@@ -3897,6 +3938,39 @@ authoritative, so a caller can pass both unconditionally.</p>
             <td>
               <div class="doc-md-description">
                 <p>to hand to <code>dispatch</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="NotPermitted">NotPermitted</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>user</code> is an <code>Impersonating</code> the project's policy refuses.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="PrincipalUnavailable">PrincipalUnavailable</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>user</code> is an <code>Impersonating</code> with a deactivated person.</p>
               </div>
             </td>
           </tr>

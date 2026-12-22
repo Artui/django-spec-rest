@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://artui.github.io/django-spec-rest/recipes/selector-filtering/">
       
       
-        <link rel="prev" href="../permissions/">
+        <link rel="prev" href="../impersonation/">
       
       
         <link rel="next" href="../serializer-context/">
@@ -432,6 +432,8 @@
       
         
       
+        
+      
     
     
     
@@ -557,6 +559,34 @@
     
   
     DRF permission classes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../impersonation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Impersonation
   
 
     
@@ -1249,6 +1279,9 @@ reader:</p>
 refused at <code>as_view()</code>, since the queryset would be filtered twice. The view's
 other filter backends, and its paginator, still apply to the set the spec
 read.</p>
+<p>When a selector returns an aggregate or a computed object rather than a
+queryset, there is nothing for a <code>filter_set</code> to narrow: declare those
+<code>?param</code> values in the spec's <code>reads</code>, and the query string fills them.</p>
 <h2 id="values-the-server-supplies">Values the server supplies<a class="headerlink" href="#values-the-server-supplies" title="Permanent link">&para;</a></h2>
 <p>The kernel has one argument namespace, so a <code>kwargs</code> provider's value named
 like a filter reaches the filter, over the query string's. That is the place

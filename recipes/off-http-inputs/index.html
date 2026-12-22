@@ -432,6 +432,8 @@
       
         
       
+        
+      
     
     
     
@@ -557,6 +559,34 @@
     
   
     DRF permission classes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../impersonation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Impersonation
   
 
     
@@ -1261,7 +1291,8 @@ which is this package's, so <code>django-spec-mcp</code> has no equivalent:</p>
 </span></code></pre></div>
 <p>A registered <code>request</code> is the value at every stage of a tool's call and a kernel
 resource's read, and its resolver is handed the call's own. The wrapped request
-is a copy, with the principal as its <code>user</code>, so the call's own is untouched. Its
+is a copy, with the principal as its <code>user</code> (<a href="../impersonation/#off-http">who that is</a>
+for a chain or an impersonation), so the call's own is untouched. Its
 <code>query_params</code> are the query string of the MCP endpoint's <code>POST</code>, usually empty,
 so a selector reading a value there falls to its default; pass <code>query_params=</code> to
 <code>build_offline_context</code> for a value the project fixes.</p>

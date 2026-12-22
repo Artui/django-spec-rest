@@ -16,7 +16,7 @@
         <link rel="prev" href="../extra-kwargs/">
       
       
-        <link rel="next" href="../selector-filtering/">
+        <link rel="next" href="../impersonation/">
       
       
         
@@ -432,6 +432,8 @@
       
         
       
+        
+      
     
     
     
@@ -645,6 +647,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../impersonation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Impersonation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1199,6 +1229,14 @@ DRF's <code>get_permissions</code> does:</p>
   is allowed: DRF has no such question, and the class-level check has
   already run.</li>
 </ul>
+<p><strong>A chain is asked link by link.</strong> For the kernel's <code>ActingFor</code>, each class reads
+the link it is asked about as <code>request.user</code> and as <code>view.request.user</code>. The
+view's own <code>permission_classes</code> judge the authenticated person alone; see
+<a href="../impersonation/#a-chain-and-permission_classes">A chain and <code>permission_classes</code></a>.</p>
+<p>A class that reads the raw <code>request.body</code> for a person who is not <code>request.user</code>
+may get Django's <code>RawPostDataException</code>: a 500, never an admission. Read
+<code>request.data</code> instead. On the view's own <code>permission_classes</code> the class works,
+but judges only the authenticated person, not the other links of a chain.</p>
 <p>Each refusal is the kernel's <code>NotPermitted</code> as well, so a caller of the
 kernel's <code>dispatch</code> catches it by the kernel's class. A class answering
 <code>False</code> is also the kernel's <code>PermissionCheckDenied</code>, carrying the

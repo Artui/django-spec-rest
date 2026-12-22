@@ -430,6 +430,8 @@
       
         
       
+        
+      
     
     
     
@@ -557,6 +559,34 @@
     
   
     DRF permission classes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../recipes/impersonation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Impersonation
   
 
     
@@ -1179,6 +1209,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#whom-a-request-runs-as" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Whom a request runs as
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_spec_rest.views.principal_mixin.PrincipalMixin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PrincipalMixin
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="PrincipalMixin">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#django_spec_rest.views.principal_mixin.PrincipalMixin.get_principal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        get_principal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#django_spec_rest.views.principal_mixin.PrincipalMixin.handed_principal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        handed_principal
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#settings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1625,6 +1705,56 @@
     <span class="md-ellipsis">
       
         get_output_serializer_context
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#whom-a-request-runs-as" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Whom a request runs as
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_spec_rest.views.principal_mixin.PrincipalMixin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PrincipalMixin
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="PrincipalMixin">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#django_spec_rest.views.principal_mixin.PrincipalMixin.get_principal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        get_principal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#django_spec_rest.views.principal_mixin.PrincipalMixin.handed_principal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        handed_principal
       
     </span>
   </a>
@@ -2406,6 +2536,110 @@ here for keys visible only during input validation.</p>
 <p>Defaults to <code>get_serializer_context</code>, so overriding the
 DRF-standard hook flows into response rendering automatically; override
 here for keys visible only during response rendering.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div><h2 id="whom-a-request-runs-as">Whom a request runs as<a class="headerlink" href="#whom-a-request-runs-as" title="Permanent link">&para;</a></h2>
+<p>Every view above, and every viewset and mixin of <a href="../viewsets/">Viewsets</a>, carries
+this hook. It is not imported: override the method. See
+<a href="../../recipes/impersonation/">Impersonation</a>.</p>
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="django_spec_rest.views.principal_mixin.PrincipalMixin" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">PrincipalMixin</span>
+
+
+<a href="#django_spec_rest.views.principal_mixin.PrincipalMixin" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The <code>get_principal</code> hook every view and viewset mixin of this package carries.</p>
+<p>It is asked once per request, as soon as DRF has authenticated it, so whatever
+first reads <code>request.user</code> reads the person the request runs as: <code>initial()</code>,
+<code>permission_classes</code>, the throttles, <code>get_queryset()</code>, a handler. List a mixin
+of this package before DRF's own view: behind it the hook is never seated, and the
+first call is <code>ImproperlyConfigured</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="django_spec_rest.views.principal_mixin.PrincipalMixin.get_principal" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">get_principal</span>
+
+
+<a href="#django_spec_rest.views.principal_mixin.PrincipalMixin.get_principal" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">get_principal</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whom this request runs as: a user, an <code>ActingFor</code> or an <code>Impersonating</code>.</p>
+<p><code>request.user</code> unless overridden, or handed to <code>as_view(get_principal=...)</code> as a
+function of the request. Inside it <code>request.user</code> is whom DRF authenticated. An
+<code>Impersonating</code> makes its subject <code>request.user</code> once
+<code>SERVICE_SPECS_IMPERSONATION_POLICY</code> allows it; any other answer leaves
+<code>request.user</code> alone. It is sync, and may refuse with the kernel's <code>NotPermitted</code>
+or <code>PrincipalUnavailable</code>, or any exception DRF answers.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="django_spec_rest.views.principal_mixin.PrincipalMixin.handed_principal" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">handed_principal</span>
+
+
+<a href="#django_spec_rest.views.principal_mixin.PrincipalMixin.handed_principal" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">handed_principal</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>What <code>get_principal</code> answered for this request, for a second call of the view's own.</p>
+<p><code>request.user</code> where the view has no hook. Hand it to the kernel's <code>dispatch</code> as
+<code>principal</code>: <code>request.user</code> alone would run an impersonated call as the subject,
+with neither the policy, the spec's <code>allow_impersonation</code> nor <code>impersonator</code>.</p>
 
 
     </div>
