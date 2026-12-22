@@ -202,15 +202,7 @@ class _UpdateExcluded(_NoDestroy):
 class TestAnExcludeComposesWithTheSpecLessRule:
     """``extend_schema`` wraps a view's schema class, and the wrapper still asks ours.
 
-    The wrapper's ``is_excluded`` returns its ``exclude`` for a decorated
-    action and otherwise calls ``super()``. ``destroy`` is decorated without
-    excluding anything, so its DELETE is answered through that ``super()`` call
-    and only ``ServiceAutoSchema``'s spec-less rule leaves it out: the test
-    fails if the wrapper stops asking, or if our rule stops answering. It does
-    not fail if ``ServiceAutoSchema`` stops calling its own ``super()``, which
-    answers False for this view anyway. Unlike the viewsets above, this one's
-    schema and ``Allow`` differ on purpose: ``Allow`` still names PUT.
-    """
+    Its ``Allow`` differs from the schema on purpose, and still names PUT."""
 
     def test_update_excluded_by_the_decorator_leaves_get_and_patch(self) -> None:
         router = SimpleRouter()

@@ -1,5 +1,3 @@
-"""Serializers: one validates a write's body, one renders an invoice."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -14,10 +12,7 @@ from invoices.models import Invoice
 class InvoiceInput(serializers.Serializer):
     """The body of a create, and of an update, which sends a subset of it.
 
-    ``validate`` writes a note into its ``context`` for the serializer that
-    renders the answer: the call hands both serializers the request's one
-    context dict, so what one writes the other reads.
-    """
+    ``validate`` writes into the ``context`` it shares with the answer's serializer."""
 
     customer = serializers.CharField(max_length=200)
     amount_cents = serializers.IntegerField(min_value=0)

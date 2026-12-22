@@ -1,13 +1,3 @@
-"""Kernel specs, served on a viewset and on a standalone view.
-
-Every spec is the kernel's own ``ServiceSpec`` or ``SelectorSpec``. DRF enters
-through the seats: a ``SerializerValidator`` validates a body with a DRF
-serializer, a ``SerializerPresenter`` renders with one, and a
-``DRFPermissionCheck`` asks DRF permission classes. The same spec runs off HTTP
-through the kernel's ``dispatch``, which is how ``SEND_SPEC`` is reached in the
-tests without a request, handed the same ``SEEDS`` the viewset registers.
-"""
-
 from __future__ import annotations
 
 from typing import Any, TypedDict
@@ -89,13 +79,9 @@ STAGES = (("billed", "Billed"), ("settled", "Settled"))
 
 
 class InvoiceSummaryPresenter(Presenter):
-    """A presenter that is no serializer: the document's response is the kernel's ``output_schema``.
+    """A presenter that is no serializer: the response is the kernel's ``output_schema``.
 
-    ``stage`` is a labelled choice that admits null, the shape the kernel writes
-    as JSON Schema (a type list, a ``oneOf`` of constants). Under OpenAPI 3.0,
-    drf-spectacular's default, the package writes it as ``nullable`` and an
-    ``enum``; ``OpenAPISchemaTests`` validates the project's default document.
-    """
+    ``stage`` is labelled and nullable, which OpenAPI 3.0 spells ``enum`` and ``nullable``."""
 
     def output(self) -> Output:
         return Output(
@@ -351,22 +337,14 @@ LINKED_SPEC = SelectorSpec(
 )
 
 
-# ``update_invoice`` raises ``ServiceConflict`` for a sent invoice, a refusal the
-# spec cannot show, so it is declared here beside what the schema documents. It
-# is on the viewset's methods, not the class: a class decorated before
+# The 409 is declared on the methods, not the class: a class decorated before
 # ``enable_openapi()`` runs would keep drf-spectacular's own ``AutoSchema``.
 @extend_schema_view(
     update=extend_schema(responses={409: ServiceConflictSerializer}),
     partial_update=extend_schema(responses={409: ServiceConflictSerializer}),
 )
 class InvoiceViewSet(ServiceViewSet):
-    """``/invoices/`` and ``/invoices/<pk>/``, plus ``POST /invoices/<pk>/send/``, answers 202.
-
-    No ``"destroy"`` spec: ``DELETE`` answers 405 and the detail route's
-    ``Allow`` header leaves it out. ``PATCH`` falls back to the ``"update"``
-    spec, validated partially. ``pool_seeds`` registers ``SEEDS`` for every
-    action, the decorated one included.
-    """
+    """``/invoices/`` and ``/invoices/<pk>/``, plus ``POST /invoices/<pk>/send/``, answers 202."""
 
     pool_seeds = SEEDS
     action_specs = {
@@ -376,8 +354,6 @@ class InvoiceViewSet(ServiceViewSet):
         "update": UPDATE_SPEC,
     }
 
-    # 202: the invoice is marked sent now, its delivery is not promised. The
-    # keyword answers for this action only; the rest keep their defaults.
     @service_action(SEND_SPEC, detail=True, methods=["post"], success_status=202)
     def send(self, request: Any, pk: Any = None) -> None:
         """Mark a draft as sent, answered 202."""
@@ -386,9 +362,7 @@ class InvoiceViewSet(ServiceViewSet):
 class InvoiceImportView(ServiceCreateView):
     """``POST /invoice-imports/``: ``CREATE_SPEC``, whose JSON body its serializer alone answers.
 
-    For a client sending ``5`` for a string, which ``POST /invoices/`` refuses.
-    The spec stays typed everywhere else, its schema included.
-    """
+    For a client sending ``5`` for a string, which ``POST /invoices/`` refuses."""
 
     spec = CREATE_SPEC
     lenient_json_body = True
@@ -429,11 +403,7 @@ class SummaryInvoiceListView(SelectorListView):
 class StaffInvoiceListView(SelectorListView):
     """``GET /staff-invoices/``: ``BasicAuthentication`` and an adapted DRF class.
 
-    The project configures no authenticator, so a route without one, such as
-    ``/invoices/<pk>/send/``, answers a refused anonymous caller 403; this
-    one's ``BasicAuthentication``, like ``AuditInvoiceListView``'s, is the
-    ``WWW-Authenticate`` challenge of the 401.
-    """
+    The authenticator's challenge makes an anonymous caller's refusal a 401, not a 403."""
 
     authentication_classes = [BasicAuthentication]
     spec = STAFF_SPEC
@@ -442,10 +412,7 @@ class StaffInvoiceListView(SelectorListView):
 class AuditInvoiceListView(SelectorListView):
     """``GET /audited-invoices/``: ``BasicAuthentication`` and a kernel check.
 
-    The kernel ``PermissionCheck`` ``IsSuperuser`` guards the spec; the view's
-    authenticator is what makes a refused anonymous caller a 401 with a
-    challenge, as ``StaffInvoiceListView`` does for the adapted DRF class.
-    """
+    An anonymous caller is refused as ``StaffInvoiceListView`` refuses them."""
 
     authentication_classes = [BasicAuthentication]
     spec = AUDIT_SPEC
@@ -460,10 +427,8 @@ class IsStaffMember(BasePermission):
         return bool(request.user and request.user.is_staff)
 
 
-# The spec admits everyone, so the schema would document no 403 and no 401: the
-# refusals here are DRF's own, asked of the view before the spec. They are
-# declared with the package's exported bodies, the ``PermissionDenied`` and
-# ``NotAuthenticated`` components the spec's own refusals use.
+# The spec admits everyone, so the schema documents no 403 or 401 of its own: these are
+# DRF's refusals, declared with the package's exported bodies.
 @extend_schema(
     responses={
         401: OpenApiResponse(NotAuthenticatedSerializer, description="No credentials were sent."),
@@ -494,11 +459,7 @@ class CodedInvoiceViewSet(SelectorViewSet):
 class DraftInvoiceViewSet(ServiceCreateMixin, GenericViewSet):
     """``POST /drafts/``: the create mixin first, ``GenericViewSet`` after it.
 
-    No ``schema`` attribute: with the mixin before ``GenericViewSet``,
-    ``enable_openapi()``'s schema is the one this class inherits, so the
-    operation documents ``CREATE_SPEC``'s bodies. Listed the other way round,
-    ``GenericViewSet``'s own schema would come first and document none of it.
-    """
+    The other way round, ``GenericViewSet``'s own schema would document none of the spec."""
 
     queryset = Invoice.objects.all()
     action_specs = {"create": CREATE_SPEC}
@@ -507,14 +468,7 @@ class DraftInvoiceViewSet(ServiceCreateMixin, GenericViewSet):
 class IntakeViewSet(ServiceCreateMixin, GenericViewSet):
     """``POST /intake/``: one ``create`` action serving ``INTAKE``, a ``DiscriminatedAction``.
 
-    Composed from the create mixin alone, as ``DraftInvoiceViewSet`` is, so the
-    router mounts nothing it does not serve. A body naming ``amount_cents`` is
-    validated and created as ``CREATE_SPEC`` does; any other is ``BLANK_SPEC``'s,
-    a customer and a zero amount. The schema documents the request as the
-    ``IntakeViewSet_create_Request`` component, an ``anyOf`` over both bodies.
-    One spec per route stays the default (``InvoiceViewSet``); this is for an
-    endpoint that must keep one URL.
-    """
+    For an endpoint that must keep one URL; one spec per route stays the default."""
 
     queryset = Invoice.objects.all()
     action_specs = {"create": INTAKE}

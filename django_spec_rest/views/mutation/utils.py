@@ -267,23 +267,7 @@ def restore_raised_schema(exc: Exception, response: Response) -> Response:
 class _ServesRaisedSchema(_NegotiatesAFile):
     """Runs ``restore_raised_schema`` over every response ``handle_exception`` builds.
 
-    Inherited by ``MutationFlowMixin`` (the three mutation views and the
-    viewset mixins), ``_ActionSpecsMixin`` (every viewset base,
-    ``ActionSerializerResolver`` included) and the two selector views, which
-    between them are every class the package ships that maps a ``ServiceError``
-    into a response (test_a_selector_asking_for_more_input's
-    test_a_selector_view_serves_the_schema_as_raised). Defined once, so a class
-    inheriting two of them runs it once.
-
-    It runs only where it precedes DRF's view in the bases: in
-    ``class V(GenericViewSet, ActionSerializerResolver)``, ``APIView``'s own
-    ``handle_exception`` answers first and never calls this one. Nothing the
-    package ships is composed that way. A user who lists one of its mixins after
-    ``GenericViewSet`` gets DRF's method, and that mixin's own actions serve the
-    schema stringified; ``@service_action`` restores it itself on any viewset.
-    The restoring half is held by
-    test_service_action_serves_the_schema_as_raised_on_any_viewset.
-    """
+    Only where it precedes DRF's view in the bases: ``APIView``'s own answers first otherwise."""
 
     def handle_exception(self, exc: Exception) -> Response:
         return restore_raised_schema(

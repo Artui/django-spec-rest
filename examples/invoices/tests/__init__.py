@@ -1,5 +1,3 @@
-"""End-to-end tests of the example: one class per behaviour the README lists."""
-
 from __future__ import annotations
 
 import base64
@@ -343,10 +341,7 @@ class AStandInViewOffRestTests(APITestCase):
 class AnAnonymousCallerRefusedTests(APITestCase):
     """An adapted DRF class refusing a caller nobody recognised asks them to sign in.
 
-    ``/staff-invoices/`` authenticates with ``BasicAuthentication`` and guards
-    its spec with a ``DRFPermissionCheck``. The project's own settings name no
-    authenticator, so ``/invoices/<pk>/send/`` answers an anonymous caller 403.
-    """
+    The view's ``BasicAuthentication`` is the challenge: without one the answer is a 403."""
 
     def test_an_anonymous_caller_is_a_401_carrying_the_challenge(self) -> None:
         response = self.client.get("/staff-invoices/")
@@ -378,10 +373,7 @@ class AnAnonymousCallerRefusedTests(APITestCase):
 class AKernelCheckRefusedTests(APITestCase):
     """A kernel ``PermissionCheck`` refusing a caller nobody recognised asks them to sign in.
 
-    ``/audited-invoices/`` is ``/staff-invoices/`` with the guard written as the
-    kernel's own ``PermissionCheck`` (``IsSuperuser``) rather than an adapted DRF
-    class, and the answers are the same.
-    """
+    The answers are those of the adapted DRF class on ``/staff-invoices/``."""
 
     def test_an_anonymous_caller_is_a_401_carrying_the_challenge(self) -> None:
         response = self.client.get("/audited-invoices/")
@@ -413,11 +405,7 @@ class AKernelCheckRefusedTests(APITestCase):
 class OpenAPISchemaTests(APITestCase):
     """The project generates its schema the documented way.
 
-    drf-spectacular's ``AutoSchema`` is the project's default schema class and
-    ``InvoicesConfig.ready()`` calls ``enable_openapi()``. Each test names the
-    statuses it needs and asserts they are present, never the whole set: the
-    schema may document more as the package learns to.
-    """
+    Each test asserts the statuses it needs, never the whole set, which may grow."""
 
     def setUp(self) -> None:
         self.schema = SchemaGenerator().get_schema(request=None, public=True)
@@ -427,9 +415,7 @@ class OpenAPISchemaTests(APITestCase):
         return response["content"]["application/json"]["schema"]["$ref"].rsplit("/", 1)[-1]
 
     def test_the_detail_lookup_is_typed_from_the_spec_s_read(self) -> None:
-        # ``InvoiceViewSet`` sets no ``queryset``, so drf-spectacular finds no
-        # model to type ``{id}`` by: the retrieve and write specs declare the
-        # ``pk`` they read as an integer, and the schema says so.
+        # ``InvoiceViewSet`` sets no ``queryset``: only the specs' ``pk`` read types ``{id}``.
         operations = self.schema["paths"]["/invoices/{id}/"]
         self.assertEqual(set(operations), {"get", "put", "patch"})
         for method, operation in operations.items():
@@ -441,10 +427,7 @@ class OpenAPISchemaTests(APITestCase):
         return response["content"]["application/json"]["schema"]["items"]["properties"]
 
     def test_the_default_document_validates(self) -> None:
-        # drf-spectacular's default ``OAS_VERSION`` is 3.0, which has neither a
-        # type list nor ``const``: the kernel's nullable, labelled output field
-        # of ``InvoiceSummaryPresenter`` is written as ``nullable`` and ``enum``
-        # for it, or ``validate_schema`` refuses the whole document.
+        # OpenAPI 3.0, the default, has no type list and no ``const``, which the kernel writes.
         validate_schema(self.schema)
 
     def test_a_presenter_that_is_no_serializer_documents_a_nullable_choice_as_an_enum(
@@ -482,15 +465,12 @@ class OpenAPISchemaTests(APITestCase):
         )
 
     def test_a_route_with_a_challenging_authenticator_documents_its_401_and_403(self) -> None:
-        # ``BasicAuthentication`` sends a challenge, so the refusal of a caller
-        # nobody authenticated is the 401 the route answers (see
-        # ``AnAnonymousCallerRefusedTests``).
+        # The route's answers are ``AnAnonymousCallerRefusedTests``'.
         self.assertEqual(self._body_component("/staff-invoices/", "get", "401"), "NotAuthenticated")
         self.assertEqual(self._body_component("/staff-invoices/", "get", "403"), "PermissionDenied")
 
     def test_a_route_guarded_by_a_kernel_check_documents_its_401_and_403(self) -> None:
-        # The kernel's ``PermissionCheck`` is answered as the adapted DRF class
-        # is (see ``AKernelCheckRefusedTests``), so the schema says so.
+        # The route's answers are ``AKernelCheckRefusedTests``'.
         self.assertEqual(
             self._body_component("/audited-invoices/", "get", "401"), "NotAuthenticated"
         )
@@ -499,8 +479,7 @@ class OpenAPISchemaTests(APITestCase):
         )
 
     def test_a_refusal_the_service_raises_is_documented_where_it_is_declared(self) -> None:
-        # ``update_invoice`` raises ``ServiceConflict``; only ``@extend_schema``
-        # on the viewset's update and partial update declares it.
+        # ``update_invoice`` raises it, and only the viewset's ``@extend_schema`` declares it.
         for method in ("put", "patch"):
             with self.subTest(method=method):
                 self.assertEqual(
@@ -515,26 +494,20 @@ class OpenAPISchemaTests(APITestCase):
         self.assertNotIn("200", responses)
 
     def test_the_422_is_documented_where_the_spec_declares_it(self) -> None:
-        # ``SEND_SPEC`` declares it in its ``metadata``: ``send_invoice`` raises
-        # a plain ``ServiceError`` (see ``test_any_other_service_error_is_a_422``).
         self.assertEqual(
             self._body_component("/invoices/{id}/send/", "post", "422"), "ServiceError"
         )
-        # The create declares none, so none is documented.
+        # ``SEND_SPEC`` declares it in its ``metadata``; the create declares none.
         self.assertNotIn("422", self.schema["paths"]["/invoices/"]["post"]["responses"])
 
     def test_a_view_level_permission_class_declares_the_exported_bodies(self) -> None:
-        # The spec admits everyone, so these are the project's own declaration
-        # (``@extend_schema`` with the exported serializers), and each is the
-        # package's component rather than a new one beside it.
         self.assertEqual(
             self._body_component("/review-invoices/", "get", "401"), "NotAuthenticated"
         )
         self.assertEqual(
             self._body_component("/review-invoices/", "get", "403"), "PermissionDenied"
         )
-        # Those statuses are the view's declaration, not the spec's: the spec
-        # admits everyone, and the declared descriptions win over a spec's own.
+        # The view declares these with the exported serializers; its spec admits everyone.
         responses = self.schema["paths"]["/review-invoices/"]["get"]["responses"]
         self.assertEqual(responses["401"]["description"], "No credentials were sent.")
         self.assertEqual(responses["403"]["description"], "The caller is not staff.")
@@ -548,7 +521,6 @@ class OpenAPISchemaTests(APITestCase):
         self.assertEqual(body.rsplit("/", 1)[-1], "InvoiceInput")
         self.assertEqual(self._body_component("/drafts/", "post", "201"), "Invoice")
         self.assertIn("400", operation["responses"])
-        # The same bodies the full viewset's create documents from the same spec.
         created = self.schema["paths"]["/invoices/"]["post"]
         self.assertEqual(operation["requestBody"], created["requestBody"])
         self.assertEqual(operation["responses"]["201"], created["responses"]["201"])
@@ -603,14 +575,12 @@ class ADiscriminatedActionTests(APITestCase):
         ref = body["content"]["application/json"]["schema"]["$ref"]
         self.assertEqual(ref.rsplit("/", 1)[-1], "IntakeViewSet_create_Request")
         component = schema["components"]["schemas"]["IntakeViewSet_create_Request"]
-        # ``anyOf``, not ``oneOf``: a full draft's body is valid for the blank
-        # variant's too, since the edge drops a key a variant does not declare.
+        # Not ``oneOf``: a full draft is valid for the blank variant too, its extra key dropped.
         self.assertEqual(
             [member["$ref"].rsplit("/", 1)[-1] for member in component["anyOf"]],
             ["InvoiceInput", "BlankInvoiceInput"],
         )
         self.assertIn("201", operation["responses"])
-        # Always documented: the discriminator may refuse.
         self.assertIn("400", operation["responses"])
 
 

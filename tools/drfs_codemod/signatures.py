@@ -1,14 +1,3 @@
-"""What a selector drfs filled by its signature needs declared as reads on a kernel spec.
-
-drfs handed a selector the route captures and query values its signature
-named. The kernel hands a spec only its declared parameters, so each such
-name becomes a ``Parameter`` in ``reads``. Which names those are cannot be
-told at the spec, only from the selector's ``def``, which is usually in
-another module: this file finds that ``def`` by parsing, never importing,
-and spells the ``reads=`` it would take. The codemod never applies it: a key
-a provider or a server binding filled would become the caller's to choose.
-"""
-
 from __future__ import annotations
 
 import ast

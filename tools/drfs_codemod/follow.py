@@ -1,21 +1,3 @@
-"""A spec's ``success_status`` and ``response_finalizer``, followed into a view in another module.
-
-``rewrite_source`` sees one file, and a kernel spec has no seat for either
-answer, so a ``specs/`` plus ``views/`` layout needs the run's files read
-together. Three steps, each pure, with no file written by any of them:
-
-1. Read every file (``_Index``): which specs carry an answer, and each module
-   that imports each spec, however it spells the import.
-2. Rewrite the views, to learn what each one actually placed. A view that
-   refuses (it declares that answer already, or the value's name means something
-   else there) marks itself and places nothing.
-3. Rewrite every file again, the specs now saying where each answer went, or
-   why it stayed. A spec never claims a placement that did not happen.
-
-Only what is certain moves. Otherwise the spec keeps its note, which carries the
-value, and the reason it was not followed.
-"""
-
 from __future__ import annotations
 
 import ast
@@ -86,11 +68,10 @@ class _Plan:
 
 
 def read_sources(files: Iterable[Path]) -> dict[Path, str]:
-    """Each file's text, or ``Unreadable`` naming the first that is not UTF-8."""
+    """Each file's text, line ends kept, or ``Unreadable`` naming the first not in UTF-8."""
     sources: dict[Path, str] = {}
     for file in files:
         try:
-            # ``newline=""`` keeps a CRLF file's line ends as they are, for the write to keep.
             with file.open(encoding="utf-8", newline="") as handle:
                 sources[file] = handle.read()
         except UnicodeDecodeError as error:
@@ -99,12 +80,7 @@ def read_sources(files: Iterable[Path]) -> dict[Path, str]:
 
 
 def _is_test(where: str) -> bool:
-    """Whether a module is a test's, by its path under its root: one reads a spec, not serves it.
-
-    Each spelling is held by a module of ``test_a_test_module_reading_the_spec_is_no_second_view``
-    (``test_*.py``, ``tests.py``, under ``tests/``) or of
-    ``test_a_test_module_star_import_is_no_second_view`` (``*_test.py``, ``conftest.py``).
-    """
+    """Whether a module is a test's, by its path under its root: one reads a spec, not serves it."""
     path = PurePosixPath(where)
     name = path.name
     return (
@@ -140,8 +116,6 @@ class _Index:
                 return file.relative_to(root).as_posix()
         return file.name
 
-    # --- resolving an import ----------------------------------------------------
-
     def _file(self, importer: Path, relative: int, dotted: str) -> Path | None:
         """The file of this run a module spelled so from ``importer`` is, else ``None``."""
         if relative:
@@ -169,17 +143,11 @@ class _Index:
         if name in (analysis.classes if classes else analysis.answers):
             return file, name
         for site in analysis.imported:
-            # Another name's re-export is not this one
-            # (``test_a_re_export_under_another_name_is_not_the_spec``). The ``local`` half
-            # and a function-local re-export hold no test: each blocks the spec by its own
-            # census entry, so this only keeps the walk from reading what they say.
             if site.local == name == site.carried.obj:
                 carried = site.carried
                 target = self._file(file, carried.relative, carried.module)
                 return self._origin(target, name, seen | {(file, name)}, classes=classes)
         return None
-
-    # --- who imports each spec --------------------------------------------------
 
     def _census(self) -> None:
         for module in self.modules.values():
@@ -192,12 +160,7 @@ class _Index:
                 self._by_attribute(module, site)
 
     def _star(self, module: _Module, site: ImportSite) -> None:
-        """A star import may bind any spec there, unseen (``test_a_star_import_leaves_it``).
-
-        Not one from outside the run
-        (``test_a_star_import_of_what_is_outside_the_run_blocks_nothing``)
-        or in a test (``test_a_test_module_star_import_is_no_second_view``).
-        """
+        """A star import may bind any spec there, unseen, unless of outside the run or in a test."""
         where = self.display(module.file)
         carried = site.carried
         file = self._file(module.file, carried.relative, carried.module)
@@ -205,8 +168,6 @@ class _Index:
             return
         analysis = self.modules[file].analysis
         names = [(file, variable) for variable in analysis.answers]
-        # A package re-exporting a spec binds it in whoever star-imports it, under whatever
-        # name it re-exports it (``test_a_star_import_of_a_re_exporting_package_is_a_second_view``)
         for imported in analysis.imported:
             carried = imported.carried
             if carried.obj not in (None, "*"):
@@ -266,18 +227,7 @@ class _Index:
         *,
         aliased: bool,
     ) -> None:
-        """Count a module as serving ``spec``, or record why that cannot be told.
-
-        Held by, in order: ``test_a_test_module_reading_the_spec_is_no_second_view`` and
-        ``test_a_test_module_serving_the_spec_is_a_second_view`` (both halves of the first
-        guard), ``test_a_function_local_import_leaves_it``,
-        ``test_a_spec_imported_under_an_alias_is_left``,
-        ``test_a_use_beside_the_serving_one_leaves_it``,
-        ``test_an_import_nothing_reads_is_no_second_view``. A registration is neither a
-        server nor a blocker (``test_a_spec_registered_beside_its_one_view_moves``,
-        ``test_a_registration_beside_two_serving_modules_reports_two``); what makes one is
-        ``_Analysis._registration``.
-        """
+        """Count a module as serving ``spec``, or record why that cannot be told."""
         where = self.display(module.file)
         sites = module.analysis.use_sites.get(key, [])
         if not sites and _is_test(where):
@@ -291,16 +241,8 @@ class _Index:
         elif sites:
             self.servers.setdefault(spec, {})[module.file, key] = _Server(module.file, key, reach)
 
-    # --- classes whose answers a subclass would inherit -------------------------
-
     def _base(self, module: _Module, dotted: str) -> _Spec | None:
-        """The class of this run a base spelled ``dotted`` in ``module`` names, else ``None``.
-
-        Seen: a class of the module itself, one imported by name (aliased, or through a package's
-        re-export), one reached through a module imported as a name, an alias or a dotted path.
-        Not seen: anything else, such as a base made by a call, one imported inside a function or
-        from outside the run. Every binding of the head counts, so a doubt only blocks.
-        """
+        """The class of this run ``dotted`` names; every binding counts, so a doubt only blocks."""
         parts = dotted.split(".")
         analysis = module.analysis
         if len(parts) == 1 and parts[0] in analysis.classes:
@@ -341,8 +283,6 @@ class _Index:
                     break
         return shadows
 
-    # --- what each spec's answers do --------------------------------------------
-
     def plan(self) -> dict[Path, _Plan]:
         self._census()
         plans = {file: _Plan() for file in self.modules}
@@ -354,8 +294,7 @@ class _Index:
                 spec = (file, variable)
                 servers = list(self.servers.get(spec, {}).values())
                 why = self.blocked.get(spec)
-                # With no server nothing would move, so the plain note stands
-                # (``test_a_spec_nothing_imports_keeps_the_plain_note``).
+                # With no server nothing would move, so the plain note stands.
                 if why is None and servers:
                     why = self._own_module(analysis, variable) or self._two_modules(servers)
                 for name, arg in answers.items():
@@ -363,27 +302,18 @@ class _Index:
         return plans
 
     def _own_module(self, analysis: _Analysis, variable: str) -> str | None:
-        """Why the spec's own module makes a move uncertain.
-
-        Held by ``test_a_spec_built_in_a_function_is_left``, ``test_a_spec_bound_twice_is_left``
-        and ``test_a_use_in_its_own_module_leaves_it``.
-        """
+        """Why the spec's own module makes a move uncertain."""
         if variable not in analysis.built_at_module_level:
             return "built inside a function"
         bound = analysis.module_scope.assignments[variable]
         if len(bound) != 1:
             return f"{variable} is bound more than once"
-        # A view in its own module is such a use: it takes the answer there, as a run would.
         if any(assignment.references for assignment in bound):
             return "used otherwise in its own module"
         return None
 
     def _two_modules(self, servers: Sequence[_Server]) -> str | None:
-        """Why a spec served from several files stays: they are counted as files, not by name.
-
-        Held by ``test_two_serving_modules_with_one_display_name_are_two``: ``display`` is only
-        the file's name for one no root contains, and two such files can share it.
-        """
+        """Why a spec served from several files stays; two files can share one display name."""
         files = sorted({server.file for server in servers})
         if len(files) > 1:
             return f"served from {len(files)} modules ({', '.join(self._distinct(files))})"
@@ -430,16 +360,10 @@ class _Index:
     def _value(
         self, analysis: _Analysis, value: str, reach: tuple[int, str] | None
     ) -> str | tuple[str | None, Carried | None]:
-        """What ``value`` needs in the view, as (the name, its import), or why it cannot go there.
-
-        Each refusal is a case of
-        ``test_a_value_that_would_not_resolve_is_left_and_the_view_imports``,
-        but for ``reach``: ``test_a_spec_s_own_name_through_a_re_export_is_left``.
-        """
+        """What ``value`` needs in the view, as (the name, its import), or why it cannot move."""
         try:
             tree = ast.parse(value, mode="eval").body
         except SyntaxError:
-            # ``_source`` folds a value to one line, so a comment inside it swallows the rest.
             return _NOT_A_NAME
         if not any(isinstance(node, ast.Name) for node in ast.walk(tree)):
             return None, None
@@ -460,13 +384,7 @@ class _Index:
     def _imported_value(
         self, analysis: _Analysis, head: str, bindings: int
     ) -> str | tuple[str | None, Carried | None]:
-        """The spec module's own import of ``head``, carried only if it reads the same in a view.
-
-        Each refusal is a case of
-        ``test_a_value_that_would_not_resolve_is_left_and_the_view_imports``;
-        ``top_level`` is
-        ``test_a_function_local_import_of_the_value_s_name_is_not_the_one_carried``.
-        """
+        """The spec module's import of ``head``, carried only if it reads the same in a view."""
         if bindings != 1:
             return f"{head} is imported more than once"
         carried = next(
@@ -474,7 +392,6 @@ class _Index:
         )
         if carried.relative:
             return f"{head} is imported relatively"
-        # Carried as written it would be rewritten only by the next run.
         if carried.module.split(".")[0] == DRFS:
             return f"{head} is drfs'"
         return head, carried
