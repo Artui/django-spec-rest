@@ -18,7 +18,6 @@ _ANY_CALL: Final = SelectorSpec(
 
 def seat_subject(request: Any, principal: Any) -> None:
     """Make an impersonation's subject ``request``'s user, once the project's policy allows it."""
-    if not isinstance(principal, Impersonating) or request.user is principal.subject:
-        return
-    authorize(_ANY_CALL, principal)
-    put_user(request, principal.subject)
+    if isinstance(principal, Impersonating):
+        authorize(_ANY_CALL, principal)
+        put_user(request, principal.subject)

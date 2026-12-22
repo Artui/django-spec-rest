@@ -21,7 +21,8 @@ def request_principal(request: Any, principal: Any = UNSET, *, view: Any = None)
             raise ImproperlyConfigured(
                 f"{type(view).__name__} defines get_principal() and is no view of "
                 "django-spec-rest's, so its permission classes were asked about request.user. "
-                "List ActionSerializerResolver, or another of its mixins, before DRF's viewset."
+                "List ActionSerializerResolver, or another of its mixins, before DRF's viewset, or "
+                "rename the method if it is not that hook."
             )
         return request.user
     if principal is None and request.user is not None:

@@ -7,6 +7,7 @@ import pytest
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import HttpRequest
+from django.http.request import RawPostDataException
 from django_service_specs import (
     ActingFor,
     NotPermitted,
@@ -19,7 +20,7 @@ from django_service_specs import (
 )
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
-from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.permissions import BasePermission
 from rest_framework.request import Request
 
@@ -27,7 +28,6 @@ from django_spec_rest import (
     DiscriminatedAction,
     ServiceUpdateView,
     ServiceViewSet,
-    service_action,
 )
 from django_spec_rest.service_specs.build_offline_context import build_offline_context
 from django_spec_rest.service_specs.drf_permission_check import DRFPermissionCheck
@@ -218,6 +218,21 @@ class TestACarriedRequest:
         assert kept[0] is request
         assert kept[1] is view
 
+    def test_a_copied_view_holds_the_copied_request(self, people: tuple[User, User]) -> None:
+        """A class may keep a value on the request and read it back through the view."""
+        kept: list[Any] = []
+
+        class _Keeps(BasePermission):
+            def has_permission(self, request: Any, view: Any) -> bool:
+                kept.extend((request, view))
+                return True
+
+        request, view = _carrying(people[0])
+        DRFPermissionCheck([_Keeps]).has_permission(people[1], None, request=request, view=view)
+
+        assert kept[0] is kept[1].request
+        assert kept[0] is not request
+
     @pytest.mark.parametrize("wrapped", [True, False])
     def test_a_view_holding_django_s_request_is_asked_as_the_link(
         self, people: tuple[User, User], wrapped: bool
@@ -303,68 +318,100 @@ class _Titled(serializers.Serializer):
 
 
 class _ReadsTheBody(BasePermission):
-    """Reads the body for the link that did not make the request, ahead of the live request."""
-
     def has_permission(self, request: Any, view: Any) -> bool:
-        if name_of(request.user) == "customer":
-            ASKED.append(("read", *sorted(self.read(request))))
+        ASKED.append((name_of(request.user), *sorted(request.data)))
         return True
-
-    def read(self, request: Any) -> Any:
-        return request.data
-
-
-class _ReadsPost(_ReadsTheBody):
-    def read(self, request: Any) -> Any:
-        return request._request.POST
-
-
-class _ReadsFiles(_ReadsTheBody):
-    def read(self, request: Any) -> Any:
-        return request._request.FILES
 
 
 def _titled(*, data: Any) -> None:
-    ASKED.append(("ran", data["title"], data["file"].read() if "file" in data else None))
+    ASKED.append(("ran", data["title"], data["file"].read()))
+
+
+_READERS = {
+    "data": lambda request: request.data,
+    "FILES": lambda request: request.FILES,
+    "Django's POST": lambda request: request._request.POST,
+    "Django's FILES": lambda request: request._request.FILES,
+}
 
 
 class TestTheBodyIsReadOnce:
-    """A discriminated action asks its variants' checks before anything has read the body."""
+    """A class may read the body for another link before the live request has."""
+
+    @staticmethod
+    def _sent(fmt: str) -> dict[str, Any]:
+        upload = {"file": SimpleUploadedFile("a.txt", b"bytes")} if fmt == "multipart" else {}
+        return {"title": "t", **upload}
+
+    def _ask(self, people: tuple[User, User], fmt: str, read: Any, *, plain: bool = False) -> Any:
+        """The customer's answer from ``read``, on a request the agent sent, and that request."""
+        found: list[Any] = []
+
+        class _Reads(BasePermission):
+            def has_permission(self, request: Any, view: Any) -> bool:
+                found.append(read(view.request if plain else request))
+                return True
+
+        sent = factory.post("/", self._sent(fmt), format=fmt)
+        sent.user = people[0]
+        request = sent if plain else Request(sent, parsers=[JSONParser(), MultiPartParser()])
+        request.user = people[0]
+        view = SimpleNamespace(request=request, kwargs={})
+        carried = Request(factory.get("/")) if plain else request
+        DRFPermissionCheck([_Reads]).has_permission(people[1], None, request=carried, view=view)
+        return found[0], request
 
     @pytest.mark.parametrize(
-        ("permission", "fmt", "read"),
+        ("name", "fmt", "keys"),
         [
-            (_ReadsTheBody, "json", ["title"]),
-            (_ReadsTheBody, "multipart", ["file", "title"]),
-            (_ReadsPost, "multipart", ["title"]),
-            (_ReadsFiles, "multipart", ["file"]),
+            ("data", "json", ["title"]),
+            ("data", "multipart", ["file", "title"]),
+            ("FILES", "multipart", ["file"]),
+            ("Django's POST", "multipart", ["title"]),
+            ("Django's FILES", "multipart", ["file"]),
         ],
     )
-    def test_a_class_reading_it_for_another_link_leaves_it_to_the_call(
-        self, permission: Any, fmt: str, read: list[str]
+    def test_the_copy_reads_it_and_the_live_request_still_does(
+        self, people: tuple[User, User], name: str, fmt: str, keys: list[str]
     ) -> None:
+        found, live = self._ask(people, fmt, _READERS[name])
+
+        assert sorted(found) == keys
+        assert live.data["title"] == "t"
+        assert fmt == "json" or live.data["file"].read() == b"bytes"
+
+    def test_a_view_s_django_request_too(self, people: tuple[User, User]) -> None:
+        found, live = self._ask(people, "multipart", lambda request: request.POST, plain=True)
+
+        assert found["title"] == live.POST["title"] == "t"
+        assert live.FILES["file"].read() == b"bytes"
+
+    def test_a_raw_read_never_drains_the_live_stream(self, people: tuple[User, User]) -> None:
+        def raw(request: Any) -> Any:
+            with pytest.raises(RawPostDataException):
+                return request.body
+
+        _, live = self._ask(people, "json", raw)
+
+        assert live.data == {"title": "t"}
+
+    def test_a_write_through_a_mounted_view_keeps_its_upload(self) -> None:
+        """A discriminated action asks its variants' checks before anything has read the body."""
         spec = ServiceSpec(
             service=_titled,
-            permissions=(DRFPermissionCheck([permission]),),
+            permissions=(DRFPermissionCheck([_ReadsTheBody]),),
             validator=SerializerValidator(_Titled),
         )
 
         class _Uploads(AsHeader, ServiceViewSet):
-            parser_classes = [JSONParser, FormParser, MultiPartParser]
+            action_specs = {
+                "create": DiscriminatedAction(specs={"only": spec}, discriminator=lambda: "only")
+            }
 
-            @service_action(
-                DiscriminatedAction(specs={"only": spec}, discriminator=lambda: "only"),
-                methods=["post"],
-            )
-            def upload(self) -> None: ...
+        request = factory.post("/", self._sent("multipart"), format="multipart", headers=CHAIN)
 
-        sent: dict[str, Any] = {"title": "t"}
-        if fmt == "multipart":
-            sent["file"] = SimpleUploadedFile("a.txt", b"bytes")
-        request = factory.post("/", sent, format=fmt, headers=CHAIN)
+        response = _Uploads.as_view({"post": "create"})(request)
 
-        response = _Uploads.as_view({"post": "upload"})(request)
-
-        assert response.status_code < 300, response.data
-        assert ASKED[-1] == ("ran", "t", b"bytes" if fmt == "multipart" else None)
-        assert ASKED[0] == ("read", *read)
+        assert response.status_code == 204, response.data
+        assert ASKED[:2] == [("agent", "file", "title"), ("customer", "file", "title")]
+        assert ASKED[-1] == ("ran", "t", b"bytes")

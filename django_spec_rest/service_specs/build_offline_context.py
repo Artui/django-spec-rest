@@ -5,7 +5,6 @@ from typing import Any, cast
 from urllib.parse import urlsplit
 
 from django.http import HttpRequest, QueryDict
-from django_service_specs.types.impersonating import Impersonating
 from rest_framework.request import Request
 
 from django_spec_rest.service_specs.copy_request import copy_request
@@ -106,7 +105,7 @@ def build_offline_context(
         base.GET = _build_query_dict(query_params)  # ty: ignore[invalid-assignment]
     raw: Any = Request(base)
     drf_request: Request = cast(Request, raw)
-    put_user(drf_request, None if isinstance(user, Impersonating) else user)
+    put_user(drf_request, user)
     seat_subject(drf_request, user)
     drf_request.auth = None
     drf_request._authenticator = None  # ty: ignore[missing-attribute]

@@ -18,24 +18,31 @@ from django_service_specs import (
     Unrestricted,
     dispatch,
 )
+from django_service_specs.types.unset import UNSET
 from rest_framework.exceptions import AuthenticationFailed, NotAuthenticated
 from rest_framework.permissions import BasePermission, IsAdminUser
 from rest_framework.renderers import BrowsableAPIRenderer
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.schemas.generators import BaseSchemaGenerator
 from rest_framework.settings import api_settings
 from rest_framework.viewsets import GenericViewSet
 
 from django_spec_rest import (
     ActionSerializerResolver,
+    DiscriminatedAction,
     SelectorListView,
     ServiceCreateView,
     ServiceViewSet,
     selector_action,
     service_action,
 )
-from django_spec_rest.selectors.utils import dispatch_selector_for_spec
+from django_spec_rest.selectors.utils import dispatch_kernel_selector, dispatch_selector_for_spec
 from django_spec_rest.service_specs.serializer_presenter import SerializerPresenter
+from django_spec_rest.views.mutation.utils import (
+    dispatch_discriminated_action,
+    dispatch_mutation_for_spec,
+)
 from tests.impersonation import (
     ALLOWED,
     ASKED,
@@ -235,6 +242,14 @@ class TestTheHook:
         with pytest.raises(ImproperlyConfigured, match="asked for its own answer"):
             call(_Loops.as_view())
 
+    def test_its_own_default_is_the_request_s_user(self) -> None:
+        class _Falls(_List):
+            def get_principal(self, request: Any) -> Any:
+                return SelectorListView.get_principal(self, request)
+
+        assert call(_Falls.as_view()).status_code == 200
+        assert SEEN == [("agent", None)]
+
     def test_a_user_it_answers_runs_the_call_and_leaves_the_request_s(self) -> None:
         view = _List.as_view(get_principal=lambda request: User.objects.get(username="customer"))
 
@@ -242,6 +257,26 @@ class TestTheHook:
 
         assert SEEN == [("customer", None)]
         assert name_of(response.request_seen.user) == "agent"
+
+
+class TestAViewWithNoHook:
+    """It is served as before the hook existed, whoever ``request.user`` is."""
+
+    @pytest.mark.parametrize(("hooked", "status"), [(False, 200), (True, 403)])
+    def test_a_handler_of_its_own_still_answers_a_deactivated_user(
+        self, hooked: bool, status: int
+    ) -> None:
+        class _Host(*((AsHeader,) if hooked else ()), ServiceViewSet):
+            authentication_classes = [ByHeader]
+
+            def mine(self, request: Any) -> Response:
+                return Response(name_of(request.user))
+
+        User.objects.filter(username="agent").update(is_active=False)
+
+        assert (
+            call(_Host.as_view({"get": "mine"}), headers={"X-User": "agent"}).status_code == status
+        )
 
 
 class TestARefusal:
@@ -344,6 +379,82 @@ class TestHandedPrincipal:
         assert SEEN == [("customer", "agent")]
 
 
+class TestAnExplicitPrincipal:
+    """A view of one's own hands ``principal=`` to the function that serves its spec."""
+
+    _SERVING = ["_mutation", "_discriminated", "_selector", "_kernel_selector"]
+
+    @staticmethod
+    def _serve(serving: Any, principal: Any = _impersonate, method: str = "post") -> Any:
+        class _Own(SelectorListView):
+            authentication_classes = [ByHeader]
+            spec = _SPEC
+
+            def _served(self, request: Any, *args: Any, **kwargs: Any) -> Response:
+                serving(self, request, principal(request))
+                return Response(name_of(request.user))
+
+            get = post = _served
+
+        return call(_Own.as_view(), method, {} if method == "post" else None)
+
+    @staticmethod
+    def _mutation(view: Any, request: Any, principal: Any) -> None:
+        dispatch_mutation_for_spec(
+            view,
+            request,
+            _WRITE,
+            instance=UNSET,
+            default_status=201,
+            render_instance_on_none=False,
+            principal=principal,
+        )
+
+    @staticmethod
+    def _discriminated(view: Any, request: Any, principal: Any) -> None:
+        def chosen(*, user: Any) -> str:
+            SEEN.append(("chosen by", name_of(user)))
+            return "only"
+
+        dispatch_discriminated_action(
+            view,
+            request,
+            DiscriminatedAction(specs={"only": _WRITE}, discriminator=chosen),
+            default_status=201,
+            render_instance_on_none=False,
+            principal=principal,
+        )
+
+    @staticmethod
+    def _selector(view: Any, request: Any, principal: Any) -> None:
+        dispatch_selector_for_spec(view, _SPEC, principal=principal)
+
+    @staticmethod
+    def _kernel_selector(view: Any, request: Any, principal: Any) -> None:
+        dispatch_kernel_selector(view, _SPEC, principal=principal)
+
+    @pytest.mark.parametrize("name", _SERVING)
+    @ALLOWED
+    def test_it_is_whom_the_call_runs_as(self, name: str) -> None:
+        response = self._serve(getattr(self, name))
+
+        assert response.data == "customer"
+        assert SEEN[-1] == ("customer", "agent")
+        assert name != "_discriminated" or SEEN[0] == ("chosen by", "customer")
+
+    @pytest.mark.parametrize("name", _SERVING)
+    def test_none_is_not_the_request_s_user(self, name: str) -> None:
+        with pytest.raises(ImproperlyConfigured, match="is None, which names nobody"):
+            self._serve(getattr(self, name), lambda request: None)
+        assert SEEN == []
+
+    @pytest.mark.parametrize("name", _SERVING)
+    @UNSET_POLICY
+    def test_the_policy_is_asked_of_it(self, name: str) -> None:
+        assert self._serve(getattr(self, name)).status_code == 403
+        assert SEEN == []
+
+
 class TestAViewTheHookIsNeverSeatedOn:
     """Its permission classes were asked about another person, so its first call is refused."""
 
@@ -384,6 +495,20 @@ class TestAViewTheHookIsNeverSeatedOn:
         assert call(first.as_view({"get": "read"})).status_code == 200
         assert SEEN == [("customer", "agent")]
 
+    def test_a_viewset_with_a_method_of_that_name_and_no_spec_is_left_alone(self) -> None:
+        """A host's own method keeps its own signature where nothing of this package's runs."""
+
+        class _Host(GenericViewSet):
+            authentication_classes = [ByHeader]
+
+            def get_principal(self) -> str:
+                return "investigator"
+
+            def mine(self, request: Any) -> Response:
+                return Response(self.get_principal())
+
+        assert call(_Host.as_view({"get": "mine"})).data == "investigator"
+
     def test_drf_s_own_viewset_with_no_hook_runs_as_ever(self) -> None:
         bare = type("_Bare", (GenericViewSet,), self._actions())
 
@@ -406,3 +531,20 @@ def test_the_schema_of_a_view_with_a_hook_is_the_one_without() -> None:
 
     assert document(_List)["paths"] == document(_Plain)["paths"]
     assert SEEN == [(None, None), (None, None)]
+
+
+def test_drf_s_schema_generator_asks_the_classes_about_the_reader() -> None:
+    """It judges a view it never dispatched, so the hook was never asked and has no answer."""
+
+    class _Staff(_List):
+        permission_classes = [IsAdminUser]
+
+    request = Request(factory.get("/"))
+    generator = BaseSchemaGenerator()
+    allowed = []
+    for name in ("agent", "customer"):
+        request.user = User.objects.get(username=name)
+        view = generator.create_view(_Staff.as_view(), "GET", request)
+        allowed.append(generator.has_view_permissions("/", "GET", view))
+
+    assert allowed == [True, False]
