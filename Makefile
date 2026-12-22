@@ -72,6 +72,8 @@ release-bump:
 RELEASE_PACKAGE_NAME := django-spec-rest
 RELEASE_VERSION_FILES := django_spec_rest/version.py|^__version__[^=]*= *
 
+# `release-publish-prepare` runs on every push to main, and no-ops unless the version was
+# bumped past the most recent vX.Y.Z tag, or this is a re-run on the tagged commit.
 release-publish:
 	@PACKAGE_NAME='$(RELEASE_PACKAGE_NAME)' \
 	VERSION_FILES="$$(printf '$(RELEASE_VERSION_FILES)')" \
