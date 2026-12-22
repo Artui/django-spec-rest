@@ -16,6 +16,7 @@ from django_service_specs.types.selector_kind import SelectorKind
 
 from django_spec_rest.service_specs.serializer_validator import SerializerValidator
 from django_spec_rest.types.discriminated_action import DiscriminatedAction
+from django_spec_rest.views.mutation.mutation_flow_mixin import MutationFlowMixin
 from django_spec_rest.views.utils import MountedView
 
 
@@ -262,10 +263,6 @@ def validate_mutation_view_spec(
         return
     if not isinstance(spec, KernelServiceSpec):
         raise ImproperlyConfigured(_serves_the_other_kind(view_cls, spec, KernelServiceSpec))
-    from django_spec_rest.views.mutation.mutation_flow_mixin import (
-        MutationFlowMixin,
-    )
-
     hooked = is_overridden(view_cls, MutationFlowMixin, "get_service_kwargs")
     _validate_success_status(
         getattr(view_cls, "success_status", None),

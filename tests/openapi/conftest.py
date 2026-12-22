@@ -40,13 +40,7 @@ _ENABLED = (
 
 @pytest.fixture
 def documented_setup() -> Iterator[None]:
-    """The setup ``docs/openapi.md`` gives a project, as it is before ``enable_openapi()`` runs.
-
-    DRF's ``DEFAULT_SCHEMA_CLASS`` is drf-spectacular's ``AutoSchema``, and the
-    library's view classes carry no schema of their own yet: other test
-    modules call ``enable_openapi()`` at import, so the schema it set is taken
-    off for the test and put back after it.
-    """
+    """The setup ``docs/openapi.md`` gives a project, before ``enable_openapi()`` runs."""
     saved = {cls: vars(cls)["schema"] for cls in _ENABLED if "schema" in vars(cls)}
     for cls in saved:
         del cls.schema

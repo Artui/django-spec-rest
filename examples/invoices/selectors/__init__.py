@@ -1,5 +1,3 @@
-"""Selectors, and the FilterSet the list route reads off the query string."""
-
 from __future__ import annotations
 
 import django_filters

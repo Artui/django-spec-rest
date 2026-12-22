@@ -26,6 +26,10 @@ carries; releases up to 0.62.0 are in
 - **Breaking: `impersonator` is a reserved name.** A parameter, a filter or a serializer field of that name is refused with `ImproperlyConfigured`, a seed with `ValueError` where the `PoolSeeds` is built, and a key of that name from `get_service_kwargs` or a `kwargs` provider when the request reaches the spec. To migrate, rename it. A callable declaring `impersonator` with a default is now handed the actor or `None`, never its default.
 - **Breaking: a method a project already named `get_principal` on a view or viewset of this package becomes the hook.** It is called with the request on every request, and `as_view()` refuses an `async def` one. On a viewset of DRF's alone it is refused with `ImproperlyConfigured` when `@service_action` or `@selector_action` serves a spec there, and is otherwise left alone. To migrate, rename the method, and `handed_principal` likewise.
 
+### Removed
+
+- **Python 3.10.** `requires-python` is `>=3.11`; Python 3.10 reached its end of life in October 2026. 0.21.0 is the last release that supports it, and pip keeps an install on 3.10 there. No supported Django version is dropped.
+
 ### Fixed
 
 - **`DRFPermissionCheck` judges the person it is asked about.** Over a DRF request the call carries, each class read that request's own user for every link of an `ActingFor`, so a chain holding someone the class refuses was admitted. Each link is now `request.user` and `view.request.user` for its own question, on copies; the live request, its Django request and the view keep theirs, and the body is still read once.

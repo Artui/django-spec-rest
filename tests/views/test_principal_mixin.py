@@ -9,6 +9,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.http import Http404
 from django.test import override_settings
+from django.urls import path
 from django_service_specs import (
     Impersonating,
     NotPermitted,
@@ -542,7 +543,6 @@ class TestAViewTheHookIsNeverSeatedOn:
 
 def test_the_schema_of_a_view_with_a_hook_is_the_one_without() -> None:
     generators = pytest.importorskip("drf_spectacular.generators")
-    from django.urls import path
 
     def document(base: Any) -> Any:
         view = type("_Listed", (base,), {"spec": _SPEC, "__doc__": "Rows."})

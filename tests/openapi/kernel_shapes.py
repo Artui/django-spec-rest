@@ -110,12 +110,7 @@ class Filters(Validator):
 
 
 class PostFilter(django_filters.FilterSet):
-    """Real filters, read by the kernel's ``filter_set_parameters``.
-
-    The kernel writes each filter's labels as an ``anyOf`` of constants, an
-    ``OrderingFilter``'s included, so each reaches the lowering as it would in
-    a project's document.
-    """
+    """Real filters, whose labels the kernel writes as an ``anyOf`` of constants."""
 
     kind = django_filters.ChoiceFilter(choices=DISPLAYED)
     several = django_filters.MultipleChoiceFilter(choices=DISPLAYED)
@@ -164,9 +159,7 @@ def _pick(**fields: Any) -> str:
 class Chosen(ServiceViewSet):
     """A ``create`` choosing between two specs, one taking a labelled, nullable field.
 
-    The request is the registered component ``Chosen_create_Request``, where
-    drf-spectacular's enum hook reads a field it finds in it.
-    """
+    drf-spectacular's enum hook reads that field in ``Chosen_create_Request``."""
 
     action_specs = {
         "create": DiscriminatedAction(

@@ -5,7 +5,7 @@ help:
 	@echo "  init             Sync deps (all groups) and install pre-commit hooks"
 	@echo "  test             Run pytest with coverage (100% required)"
 	@echo "  examples         Run the example project's test suite (examples/invoices)"
-	@echo "  lint             Run ruff check + ty check"
+	@echo "  lint             Run ruff check, ty check and the import layers"
 	@echo "  lint-fix         Auto-fix lint issues with ruff"
 	@echo "  format           Format with ruff"
 	@echo "  format-check     Verify formatting"
@@ -32,6 +32,7 @@ examples:
 lint:
 	uv run ruff check .
 	uv run ty check django_spec_rest
+	uv run lint-imports
 
 lint-fix:
 	uv run ruff check --fix .
@@ -71,6 +72,8 @@ release-bump:
 RELEASE_PACKAGE_NAME := django-spec-rest
 RELEASE_VERSION_FILES := django_spec_rest/version.py|^__version__[^=]*= *
 
+# `release-publish-prepare` runs on every push to main, and no-ops unless the version was
+# bumped past the most recent vX.Y.Z tag, or this is a re-run on the tagged commit.
 release-publish:
 	@PACKAGE_NAME='$(RELEASE_PACKAGE_NAME)' \
 	VERSION_FILES="$$(printf '$(RELEASE_VERSION_FILES)')" \

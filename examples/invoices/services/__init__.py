@@ -1,5 +1,3 @@
-"""Services: plain callables, refusing with the kernel's framework-agnostic errors."""
-
 from __future__ import annotations
 
 from typing import Any

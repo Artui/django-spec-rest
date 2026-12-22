@@ -53,6 +53,10 @@ refused at `as_view()`, since the queryset would be filtered twice. The view's
 other filter backends, and its paginator, still apply to the set the spec
 read.
 
+When a selector returns an aggregate or a computed object rather than a
+queryset, there is nothing for a `filter_set` to narrow: declare those
+`?param` values in the spec's `reads`, and the query string fills them.
+
 ## Values the server supplies
 
 The kernel has one argument namespace, so a `kwargs` provider's value named

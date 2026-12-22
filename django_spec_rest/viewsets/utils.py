@@ -357,22 +357,9 @@ def _defined_by_the_project(view_cls: type, *names: str) -> bool:
 
 
 class _ActionSpecsMixin(_ServesRaisedSchema):
-    """Declares the ``action_specs`` class attribute shared by all viewset mixins.
+    """Declares ``action_specs`` for every viewset mixin, and checks each spec at ``as_view()``.
 
-    All per-action mixins and
-    [`ActionSerializerResolver`][django_spec_rest.viewsets.action_serializer_resolver.ActionSerializerResolver]
-    inherit from this so the attribute is defined in exactly one place. ``as_view`` runs
-    fail-fast spec validation once per view at URL-wiring time: of every
-    ``action_specs`` entry, and the seed check of every ``@service_action`` and
-    ``@selector_action`` spec, against the viewset's ``pool_seeds``. A decorated
-    action on DRF's own ``GenericViewSet`` or ``ViewSet``, with no base of this
-    package's, has no such ``as_view``, so its seeds are its first request's.
-
-    A kernel spec declares no ``permission_classes``: its checks are its
-    ``permissions``, which the kernel's ``dispatch`` asks after DRF has asked the
-    view's own (test_service_viewset's
-    test_the_view_s_own_classes_refuse_before_the_spec_runs).
-    """
+    DRF's own ``GenericViewSet`` has no such ``as_view``: its seeds fail at a first request."""
 
     action_specs: ClassVar[Mapping[str, ActionSpec]] = {}
 

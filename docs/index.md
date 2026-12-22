@@ -54,7 +54,7 @@ needs `pip install "django-spec-rest[spectacular]"`.
 
 | Axis | Range |
 |---|---|
-| Python | 3.10 – 3.14 |
+| Python | 3.11 – 3.14 |
 | Django | 4.2, 5.0, 5.1, 5.2, 6.0 |
 | DRF | ≥ 3.14 |
 

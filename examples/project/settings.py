@@ -1,5 +1,3 @@
-"""Minimal settings for the example project."""
-
 from __future__ import annotations
 
 from pathlib import Path
