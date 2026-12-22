@@ -2,7 +2,7 @@
 name = "django-spec-rest"
 dynamic = ["version"]
 description = "A service-oriented layer for Django REST Framework: precise, controllable side effects for mutating endpoints."
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [
     { name = "Artur Veres", email = "artur8118@gmail.com" },
@@ -23,7 +23,6 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -38,9 +37,6 @@ dependencies = [
     # service / selector Protocols (PEP 692). Already required transitively
     # by ``djangorestframework-dataclasses``; declared here explicitly so we
     # don't depend on a transitive contract.
-    # 4.13 is the release whose ``get_type_hints`` stops wrapping a
-    # ``None``-defaulted parameter in ``Optional[...]`` on Python 3.10, which
-    # otherwise hides every schema marker on such a parameter.
     # 4.14 is the release whose ``get_annotations`` reads in the
     # ``FORWARDREF`` format on Python 3.14. 4.13 numbers its own ``Format``
     # and hands the number to the standard library's ``annotationlib``,
@@ -117,7 +113,7 @@ Issues = "https://github.com/Artui/django-spec-rest/issues"
 dev = [
     "ruff>=0.15.13",
     "ty>=0.0.32",
-    "pre-commit>=4.6.0; python_version >= '3.11'",
+    "pre-commit>=4.6.0",
     "pytest>=9.0.3",
     "pytest-django>=4.12.0",
     "pytest-cov>=7.1.0",
@@ -172,7 +168,7 @@ fail_under = 100
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = [
