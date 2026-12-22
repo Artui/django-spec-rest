@@ -26,6 +26,7 @@ from rest_framework.request import Request
 
 from django_spec_rest import (
     DiscriminatedAction,
+    ServiceCreateView,
     ServiceUpdateView,
     ServiceViewSet,
 )
@@ -33,7 +34,7 @@ from django_spec_rest.service_specs.build_offline_context import build_offline_c
 from django_spec_rest.service_specs.drf_permission_check import DRFPermissionCheck
 from django_spec_rest.service_specs.offline_view import offline_view
 from django_spec_rest.service_specs.serializer_validator import SerializerValidator
-from tests.impersonation import AsHeader, call, factory, name_of
+from tests.impersonation import AsHeader, ByHeader, call, factory, name_of
 from tests.impersonation import people as _people
 from tests.testapp.models import Author
 
@@ -85,6 +86,22 @@ class _ReadsViewOfARow(BasePermission):
     def has_object_permission(self, request: Any, view: Any, obj: Any) -> bool:
         _asked("object", request, view)
         return view.request.user.username not in REFUSED
+
+
+class _StaffBehindAuth(BasePermission):
+    """Reads ``request.auth`` first, as a scope check does."""
+
+    def has_permission(self, request: Any, view: Any) -> bool:
+        _ = request.auth
+        return request.user.is_staff
+
+
+class _ReadsAuthOfTheCustomer(BasePermission):
+    def has_permission(self, request: Any, view: Any) -> bool:
+        if request.user.username == "customer":
+            _asked(str(request.auth), request, view)
+            assert request.successful_authenticator is None
+        return request.user.username not in REFUSED
 
 
 _CLASSES = [_ReadsRequest, _ReadsView, _ReadsRequestOfARow, _ReadsViewOfARow]
@@ -145,6 +162,23 @@ class TestThroughAMountedView:
         assert set(asked) == {(stage, "agent", "agent"), (stage, "customer", "customer")}
         assert ASKED[-1] == ("ran", None, None)
 
+    def test_a_caller_nobody_authenticated_is_still_asked_to_sign_in(self) -> None:
+        """Authentication ran and found nobody, so a link's copy keeps the challenge."""
+        REFUSED.add("customer")
+
+        class _Update(ServiceCreateView):
+            authentication_classes = [ByHeader]
+            permission_classes = []
+            spec = ServiceSpec(service=_touched, permissions=(DRFPermissionCheck([_ReadsRequest]),))
+
+            def get_principal(self, request: Any) -> Any:
+                return ActingFor((User.objects.get(username="customer"), request.user))
+
+        response = call(_Update.as_view(), "post", {}, {})
+
+        assert response.status_code == 401
+        assert response["WWW-Authenticate"] == "Token"
+
     @pytest.mark.parametrize("permission", _CLASSES)
     def test_the_live_request_and_view_keep_the_transport_s_user(
         self, row: Author, permission: Any
@@ -165,6 +199,49 @@ def _carrying(user: User) -> tuple[Request, Any]:
     request = Request(factory.put("/", {}, format="json"), parsers=[JSONParser()])
     request.user = user
     return request, SimpleNamespace(request=request, kwargs={}, action=None)
+
+
+class TestAViewThatPutsTheUserThereItself:
+    """Its ``perform_authentication`` leaves the request with no ``auth`` and no authenticator."""
+
+    @staticmethod
+    def _call(permission: Any, headers: dict[str, str]) -> Any:
+        class _Sets(ServiceCreateView):
+            authentication_classes = [ByHeader]
+            permission_classes = []
+            spec = ServiceSpec(service=_touched, permissions=(DRFPermissionCheck([permission]),))
+
+            def perform_authentication(self, request: Any) -> None:
+                request.user = User.objects.get(username="agent")
+
+            def get_principal(self, request: Any) -> Any:
+                return ActingFor((request.user, User.objects.get(username="customer")))
+
+        return call(_Sets.as_view(), "post", {}, headers)
+
+    @pytest.mark.parametrize(
+        "headers",
+        [{}, {"X-User": "agent"}, {"X-User": "customer"}],
+        ids=["no header", "the same person", "another person"],
+    )
+    def test_a_link_the_class_refuses_is_refused(self, headers: dict[str, str]) -> None:
+        REFUSED.add("customer")
+
+        response = self._call(_ReadsRequest, headers)
+
+        assert response.status_code == 403
+        assert ASKED == [("class", "agent", "agent"), ("class", "customer", "customer")]
+        live = response.renderer_context["request"]
+        assert name_of(live.user) == name_of(live._request.user) == "agent"
+
+    def test_a_link_s_copy_never_authenticates_the_live_request(self) -> None:
+        """The header names another person, whom an authentication would put on the request."""
+        response = self._call(_ReadsAuthOfTheCustomer, {"X-User": "customer"})
+
+        assert response.status_code == 204, response.data
+        assert ASKED == [("None", "customer", "customer"), ("ran", None, None)]
+        live = response.renderer_context["request"]
+        assert name_of(live.user) == name_of(live._request.user) == "agent"
 
 
 class TestACarriedRequest:
@@ -190,6 +267,28 @@ class TestACarriedRequest:
         assert ASKED[-1] == (_STAGES[permission], refused.username, refused.username)
         assert request.user is request._request.user is view.request.user is passes
         assert view.request is request
+
+    def test_one_never_authenticated_is_not_authenticated_over_the_link(
+        self, people: tuple[User, User]
+    ) -> None:
+        """A host set its user, so reading ``auth`` on a copy would put that user back."""
+        staff, customer = people
+        spec = ServiceSpec(service=_touched, permissions=(DRFPermissionCheck([_StaffBehindAuth]),))
+        request = Request(
+            factory.post("/", headers={"X-User": "agent"}), authenticators=[ByHeader()]
+        )
+        request.user = staff
+
+        with pytest.raises(NotPermitted):
+            dispatch(
+                spec,
+                principal=ActingFor((customer, staff)),
+                arguments={},
+                call_context={"request": request},
+            )
+
+        assert ASKED == []
+        assert request.user == staff
 
     @pytest.mark.parametrize("permission", [_ReadsRequest, _ReadsView])
     def test_one_principal_that_is_not_its_user_is_the_one_asked(

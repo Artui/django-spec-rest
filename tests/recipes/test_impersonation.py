@@ -4,7 +4,8 @@ from typing import Any
 
 import pytest
 from django.contrib.auth.models import User
-from django.test import Client, override_settings
+from django.test import Client, RequestFactory, override_settings
+from rest_framework.authentication import SessionAuthentication
 
 from tests.recipes.impersonation import may_impersonate
 from tests.testapp.models import Author, Post
@@ -108,3 +109,20 @@ def test_the_policy_refuses_a_colleague() -> None:
     assert may_impersonate(staff, User(username="ana")) is True
     assert may_impersonate(staff, User(username="kim", is_staff=True)) is False
     assert may_impersonate(staff, User(username="root", is_superuser=True)) is False
+
+
+def test_a_schema_served_to_the_reader_alone_is_still_served(support: Client, ana: User) -> None:
+    """drf-spectacular asks the hook with a mock request, which carries no session."""
+    views = pytest.importorskip("drf_spectacular.views")
+    view = views.SpectacularAPIView.as_view(
+        serve_public=False,
+        urlconf="tests.recipes.impersonation",
+        authentication_classes=[SessionAuthentication],
+    )
+    request = RequestFactory().get("/schema/")
+    request.user = User.objects.get(username="sam")
+
+    response = view(request)
+
+    assert response.status_code == 200
+    assert "/posts/" in response.data["paths"]

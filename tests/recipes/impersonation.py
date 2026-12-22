@@ -64,7 +64,7 @@ class ImpersonationMixin:
     authentication_classes = [SessionAuthentication]
 
     def get_principal(self, request: Request) -> Any:
-        pk = request.session.get(SESSION_KEY)
+        pk = getattr(request, "session", {}).get(SESSION_KEY)
         if pk is None:
             return request.user
         subject = get_user_model().objects.filter(pk=pk).first()

@@ -801,6 +801,18 @@ class ImpersonationTests(APITestCase):
 
         self.assertEqual(self.client.get("/my-invoices/").status_code, status.HTTP_403_FORBIDDEN)
 
+    def test_an_unknown_customer_is_refused_as_a_known_one_is(self) -> None:
+        User.objects.create_user("bob", password="s3cret")
+        for headers in ({"HTTP_AUTHORIZATION": _basic("ana", "s3cret")}, {}):
+            answers = []
+            for name in ("bob", "nobody-by-that-name"):
+                self.client.credentials(HTTP_X_ACT_AS=name, **headers)
+                response = self.client.get("/my-invoices/")
+                answers.append((response.status_code, response.data))
+
+            self.assertEqual(answers[0], answers[1])
+            self.assertIn(answers[0][0], (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN))
+
     def test_a_spec_that_opts_out_is_the_customer_s_alone(self) -> None:
         body = {"customer": "ana", "amount_cents": 100}
         self._as("clerk", HTTP_X_ACT_AS="ana")

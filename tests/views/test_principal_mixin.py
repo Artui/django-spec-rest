@@ -48,6 +48,7 @@ from django_spec_rest.views.mutation.utils import (
 from tests.impersonation import (
     ALLOWED,
     ASKED,
+    REFUSED,
     UNSET_POLICY,
     AsHeader,
     ByHeader,
@@ -367,6 +368,117 @@ class TestARefusal:
         response = call(_List.as_view(permission_classes=[IsAdminUser]), headers=headers)
 
         assert response.status_code == status
+
+
+class TestAPolicyRefusal:
+    """Answered as DRF's ``permission_denied``: whom nobody authenticated is asked to sign in."""
+
+    @pytest.mark.parametrize("policy", [ALLOWED, REFUSED, UNSET_POLICY], ids=["no", "off", "unset"])
+    def test_an_anonymous_caller_is_asked_to_sign_in(self, policy: Any) -> None:
+        with policy:
+            response = call(_List.as_view(), headers={"X-As": "customer"})
+
+        assert response.status_code == 401
+        assert response["WWW-Authenticate"] == "Token"
+        live = response.renderer_context["request"]
+        assert name_of(live.user) is None and name_of(live._request.user) is None
+        assert SEEN == []
+
+    @REFUSED
+    def test_an_actor_who_signed_in_is_refused(self) -> None:
+        response = call(_List.as_view())
+
+        assert response.status_code == 403
+        assert not response.has_header("WWW-Authenticate")
+        live = response.renderer_context["request"]
+        assert name_of(live.user) == name_of(live._request.user) == "agent"
+        assert SEEN == []
+
+    @REFUSED
+    def test_a_view_with_no_authenticators_has_nobody_to_ask(self) -> None:
+        view = _List.as_view(authentication_classes=[])
+
+        assert call(view, headers={"X-As": "customer"}).status_code == 403
+        assert SEEN == []
+
+    @REFUSED
+    def test_a_user_the_view_set_by_hand_stays_and_the_hook_is_asked_once(self) -> None:
+        asked: list[Any] = []
+
+        class _Sets(_List):
+            def perform_authentication(self, request: Any) -> None:
+                request.user = User.objects.get(username="agent")
+
+            def get_principal(self, request: Any) -> Any:
+                asked.append(name_of(request.user))
+                return _impersonate(request)
+
+        response = call(_Sets.as_view(), headers={})
+
+        assert response.status_code == 403
+        assert asked == ["agent"]
+        assert name_of(response.renderer_context["request"].user) == "agent"
+
+    def test_the_hook_s_own_refusal_of_an_anonymous_caller_is_as_raised(self) -> None:
+        def hook(request: Any) -> Any:
+            raise NotPermitted("Not you.")
+
+        response = call(_List.as_view(get_principal=hook), headers={})
+
+        assert response.status_code == 403
+        assert response.data["detail"] == "Not you."
+
+
+def _late_hook(request: Any) -> Any:
+    return request.user
+
+
+class TestAHookListedAfterTheView:
+    """It would be ignored, and the call run as whom DRF authenticated, so it is refused."""
+
+    @pytest.mark.parametrize(
+        ("bases", "actions"),
+        [
+            ((SelectorListView, AsHeader), ()),
+            ((ServiceViewSet, AsHeader), ({"get": "list"},)),
+            ((ActionSerializerResolver, GenericViewSet, AsHeader), ({"get": "list"},)),
+        ],
+        ids=["generic view", "viewset", "DRF's viewset and a mixin"],
+    )
+    def test_as_view_refuses_it(self, bases: tuple[type, ...], actions: tuple[Any, ...]) -> None:
+        late = type("_Late", bases, {})
+
+        with pytest.raises(ImproperlyConfigured, match="_Late.*List AsHeader before"):
+            late.as_view(*actions)
+
+    @ALLOWED
+    def test_one_handed_to_as_view_wins(self) -> None:
+        late = type("_Late", (SelectorListView, AsHeader), {"spec": _SPEC})
+
+        view = late.as_view(get_principal=_late_hook, authentication_classes=[ByHeader])
+
+        assert call(view).status_code == 200
+        assert SEEN == [("agent", None)]
+
+    @ALLOWED
+    def test_one_listed_first_hides_a_later_one(self) -> None:
+        class _Later:
+            def get_principal(self, request: Any) -> Any:  # pragma: no cover - never asked
+                return None
+
+        both = type("_Both", (AsHeader, SelectorListView, _Later), {"spec": _SPEC})
+
+        assert call(both.as_view()).status_code == 200
+        assert SEEN == [("customer", "agent")]
+
+    def test_a_view_with_no_other_hook_is_left_alone(self) -> None:
+        class _Unrelated:
+            greeting = "hello"
+
+        plain = type("_Plain", (SelectorListView, _Unrelated), {"spec": _SPEC})
+
+        assert call(plain.as_view(authentication_classes=[ByHeader])).status_code == 200
+        assert SEEN == [("agent", None)]
 
 
 class TestHandedPrincipal:

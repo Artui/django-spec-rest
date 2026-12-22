@@ -5,6 +5,7 @@ from typing import Any
 
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.http import Http404
+from django_service_specs.authorization.not_permitted import NotPermitted
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.impersonating import Impersonating
@@ -13,7 +14,9 @@ from django_service_specs.types.unset import UNSET
 from rest_framework import exceptions
 from rest_framework.request import Request
 
+from django_spec_rest.service_specs.drf_not_authenticated import DRFNotAuthenticated
 from django_spec_rest.service_specs.drf_not_permitted import DRFNotPermitted
+from django_spec_rest.service_specs.permission_denied import permission_denied
 from django_spec_rest.service_specs.request_principal import request_principal
 from django_spec_rest.service_specs.translate_dispatch_errors import translate_dispatch_errors
 from django_spec_rest.types.discriminated_action import DiscriminatedAction
@@ -49,6 +52,16 @@ class PrincipalMixin:
                 f"{cls.__name__}.get_principal must be a sync callable taking the request: the "
                 "view calls it without awaiting it. Define it with def."
             )
+        own = PrincipalMixin.get_principal
+        if "get_principal" not in initkwargs and cls.get_principal is own:
+            # Ignored, it would run as request.user (TestAHookListedAfterTheView).
+            for later in cls.__mro__[cls.__mro__.index(PrincipalMixin) + 1 :]:
+                if vars(later).get("get_principal", own) is not own:
+                    name = later.__name__
+                    raise ImproperlyConfigured(
+                        f"{cls.__name__} lists {name} after django-spec-rest's view, so its "
+                        f"get_principal() is never asked. List {name} before the view."
+                    )
         return super().as_view(*args, **initkwargs)  # ty: ignore[missing-attribute]
 
     def get_principal(self, request: Request) -> Any:
@@ -129,7 +142,7 @@ class PrincipalMixin:
         return getattr(self.get_principal, "__func__", None) is not PrincipalMixin.get_principal
 
     def _ask(self, seat: _Seat) -> None:
-        """Ask the hook, keeping its answer or its refusal for every later reader."""
+        """Ask and keep; a hand-set user is never re-authenticated (test_a_user_the_view_set)."""
         seat.refusal = ImproperlyConfigured(
             f"{type(self).__name__}.get_principal() asked for its own answer. Read request.user "
             "inside the hook, and run no spec there."
@@ -137,7 +150,14 @@ class PrincipalMixin:
         try:
             with translate_dispatch_errors():
                 answered = self.get_principal(seat.request)
+            try:
                 seat.principal = request_principal(seat.request, answered)
+            except NotPermitted as refusal:
+                if "_authenticator" in vars(seat.request):
+                    denied = permission_denied(seat.request)
+                    if isinstance(denied, DRFNotAuthenticated):
+                        raise denied from refusal
+                raise
         except Http404:
             seat.refusal = exceptions.NotFound()
             raise

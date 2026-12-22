@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from django.contrib.auth import get_user_model
-from django_service_specs import Impersonating, PrincipalUnavailable
+from django_service_specs import Impersonating, NotPermitted
 
 
 def may_impersonate(actor: Any, subject: Any) -> bool:
@@ -16,9 +16,10 @@ class ActsAsHeader:
 
     def get_principal(self, request: Any) -> Any:
         username = request.headers.get("X-Act-As")
-        if username is None:
+        # Anonymous is not looked up: the policy's 401 would tell a real username from none.
+        if username is None or not request.user.is_authenticated:
             return request.user
         subject = get_user_model().objects.filter(username=username).first()
         if subject is None:
-            raise PrincipalUnavailable("No such customer.")
+            raise NotPermitted()
         return Impersonating(actor=request.user, subject=subject)

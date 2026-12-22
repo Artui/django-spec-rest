@@ -28,8 +28,10 @@ SERVICE_SPECS_IMPERSONATION_POLICY = "yourapp.impersonation.may_impersonate"
 The setting is the kernel's, so every transport of the project meets the same
 policy. It is asked before the customer becomes `request.user`, and by the
 kernel again on every call. **With no policy set every impersonation is
-refused**, with a 403, so a hook alone opens nothing. The person the policy
-refuses stays `request.user`.
+refused**, so a hook alone opens nothing. The person the policy refuses stays
+`request.user`, and is answered as DRF's `permission_denied` answers: a caller
+nobody authenticated is asked to sign in (401 with the challenge, or 403 where
+the first authenticator sends none), anyone else gets 403.
 
 ## Starting and stopping
 
@@ -78,11 +80,14 @@ Inside the hook `request.user` is still whom DRF authenticated. The hook is
 asked once per request, and is sync: `as_view()` refuses an `async def` one. It
 may refuse with the kernel's `NotPermitted` or `PrincipalUnavailable`, both a
 403, or with any exception DRF answers. A deactivated account is refused too,
-whichever person of the pair or the chain it is.
+whichever person of the pair or the chain it is. A schema generator may ask the
+hook with a mock request, which has no session, so read it with `getattr`.
 
 **List this package's mixin before DRF's own view.** On a viewset of DRF's
 alone, or behind it in the bases, the hook is never asked, and the first call
 of a spec raises `ImproperlyConfigured` instead of running as `request.user`.
+A mixin of your own that defines the hook goes before this package's view:
+`as_view()` refuses one listed after it, which would never be asked.
 
 ```python
 --8<--
@@ -152,7 +157,7 @@ customer into the agent's session.
 
 **OPTIONS** answers 200 with that method left out of `actions`, as it does for
 any caller the spec refuses, and the browsable API offers no form for it. An
-impersonation the policy refuses is a 403 on OPTIONS as on any method.
+impersonation the policy refuses is refused on OPTIONS as on any method.
 
 ## A second call of your own
 

@@ -43,7 +43,7 @@ The tests assert, one class each:
 | `FieldSchemaRuleTests` | The project's rule typing `InvoiceCodeField` a `string` in the document, and a seat with `project_registry=False` documenting it by its class (`integer`) |
 | `AListHookTests` | `get_list_output_serializer_context(page)` handing every row of `GET /coded-invoices/` its rank, and the action with no hook of its own getting none |
 | `ASeedTheViewSetRegistersTests` | The send spec's condition reading `sending_paused`, the seed `InvoiceViewSet.pool_seeds` registers: a 409 carrying its `code` while sending is paused, the invoice sent otherwise; the viewset mounted without it refused at `as_view()`, naming the seed |
-| `ImpersonationTests` | A member of staff sending `X-Act-As` listing the customer's own invoices on `/my-invoices/`; a customer trying it refused by the policy; the create spec, which sets `allow_impersonation=False`, answering 403 and left out of OPTIONS, and running for the customer |
+| `ImpersonationTests` | A member of staff sending `X-Act-As` listing the customer's own invoices on `/my-invoices/`; a customer trying it refused by the policy; the create spec, which sets `allow_impersonation=False`, answering 403 and left out of OPTIONS, and running for the customer; an unknown username refused as a known one is |
 
 ## Run it
 

@@ -238,7 +238,7 @@ def _asked_by(principal: Any, request: Any, view: Any) -> tuple[Any, Any]:
 
 
 def _request_as(principal: Any, request: Any) -> Any:
-    """``request`` where its user is ``principal``, else a copy whose user is."""
+    """``request``, else its copy never authenticated (TestAViewThatPutsTheUserThereItself)."""
     if getattr(request, "user", None) == principal:
         return request
     if isinstance(request, HttpRequest):
@@ -247,6 +247,9 @@ def _request_as(principal: Any, request: Any) -> Any:
         clone = copy_request(request)
         clone._request = _django_copy(request._request)
         _read_through(clone, request, "data", ("_data", "_files", "_full_data"))
+        vars(clone).setdefault("_auth", None)
+        if "_authenticator" not in vars(clone):
+            clone._authenticator, clone.authenticators = None, ()
     else:
         clone = copy.copy(request)
     put_user(clone, principal)
