@@ -52,11 +52,6 @@ from django_spec_rest.openapi._caller_serializer_class import caller_serializer_
 from django_spec_rest.openapi._documented_affordances import documented_affordances
 from django_spec_rest.openapi._field_rules import FieldRules
 from django_spec_rest.openapi._lowered_for_the_document import lowered_for_the_document
-from django_spec_rest.openapi._resolve import (
-    resolve_discriminated_action,
-    resolve_selector_spec,
-    resolve_service_spec,
-)
 from django_spec_rest.openapi.not_authenticated_serializer import NotAuthenticatedSerializer
 from django_spec_rest.openapi.permission_denied_serializer import PermissionDeniedSerializer
 from django_spec_rest.openapi.service_error_metadata_key import SERVICE_ERROR_METADATA_KEY
@@ -75,6 +70,9 @@ from django_spec_rest.openapi.utils import (
     is_a,
     name_taken,
     place,
+    resolve_discriminated_action,
+    resolve_selector_spec,
+    resolve_service_spec,
     serializer_named,
 )
 from django_spec_rest.service_specs.kernel_spec_variant import kernel_spec_variant

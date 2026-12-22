@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 from django.contrib.auth.models import AnonymousUser, User
 from django.http import HttpRequest, QueryDict
+from django.test import RequestFactory
 from django_service_specs import Parameter, Parameters, SelectorKind, SelectorSpec, Unrestricted
 from django_service_specs.dispatch.dispatch import dispatch
 from django_service_specs.dispatch.present import present
@@ -63,8 +64,6 @@ def test_supplied_http_request_is_wrapped_and_forced_to_post() -> None:
 
 def test_wrapping_a_real_wsgi_request_keeps_the_attributes_pickling_drops() -> None:
     # ``HttpRequest.__getstate__`` deliberately omits ``non_picklable_attrs``.
-    from django.test import RequestFactory
-
     base = RequestFactory().post("/hook/")
     carried = set(base.__dict__)
     wrapped = build_offline_context(_USER, http_request=base).request._request

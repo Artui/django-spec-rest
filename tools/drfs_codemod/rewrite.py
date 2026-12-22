@@ -1,21 +1,3 @@
-"""Rewrite one module's drfs imports and spec declarations onto the kernel and this package.
-
-Two visits over one parsed module. ``_Analysis`` reads it: what each local
-name was imported as, which calls construct a drfs (or kernel) spec, which
-keyword of each is mapped, moved or left, and which views in the module serve
-a spec by name. ``_Rewrite`` then changes it. Every site left is marked with a
-comment beginning ``MARKER`` above its statement, and returned as a
-``Finding`` carrying the original line.
-
-One file is all ``rewrite_source`` sees, so the answers of a spec served from
-another module reach it as ``Followed``, which ``follow.py`` works out across
-the run's files: what arrives here for a view, and what became of what left.
-
-A second run over the output changes nothing: the kernel spellings it writes
-are not drfs', so nothing is left to map, and a marker already above a
-statement is not written again.
-"""
-
 from __future__ import annotations
 
 import ast
@@ -134,8 +116,7 @@ class _UseSite:
     anchor: cst.CSTNode
     statement: cst.BaseStatement
     action: str | None = None
-    # The other keys of an ``action_specs`` dict, so an ``update`` entry's
-    # answer is not written for a ``partial_update`` that has an entry of its own.
+    # The other keys of an ``action_specs`` dict: a ``partial_update`` entry has its own answer.
     entries: frozenset[str] = frozenset()
     # The expression naming the spec, so another use of that name can be told from this one.
     reference: cst.CSTNode | None = None
@@ -175,11 +156,7 @@ class Arrival:
 
 @dataclass(frozen=True)
 class Followed:
-    """What the pass across files settled for one: answers arriving, and those that left it.
-
-    ``arrivals`` is keyed by how this file names the spec. ``moved`` says where
-    each (variable, keyword) of its own went, and ``left`` why one did not.
-    """
+    """What the pass across files settled for one: answers arriving, and those that left it."""
 
     arrivals: Mapping[str, Sequence[Arrival]] = field(default_factory=dict)
     moved: Mapping[tuple[str, str], str] = field(default_factory=dict)
@@ -251,12 +228,7 @@ def _is_false_or_none(node: cst.BaseExpression) -> bool:
 
 
 class _Imports(cst.CSTVisitor):
-    """What each local name was imported as, read before the analysis needs it.
-
-    Its own pass, since a module's ``visit`` comes before any import in it:
-    the names drfs has nowhere to send are looked up from the module's scope
-    when it is entered, and a function may name an import made below it.
-    """
+    """What each local name was imported as, read first: a function may name a later import."""
 
     def __init__(self, analysis: _Analysis) -> None:
         self.a = analysis
@@ -314,8 +286,7 @@ class _Analysis(cst.CSTVisitor):
         self.answers: dict[str, dict[str, cst.Arg]] = {}
         self.use_sites: dict[str, list[_UseSite]] = {}
         self.classes: dict[str, ClassShape] = {}
-        # The spec expressions given to ``register`` of a ``SpecRegistry``: not a view, and no
-        # second use of the spec, since a registry is read for an agent and serves no route.
+        # Specs given to a ``SpecRegistry``, which serves no route, so this is no second use.
         self.registrations: set[int] = set()
         self._registries: dict[str, cst.CSTNode] = {}
         self.consumed: set[int] = set()
@@ -328,8 +299,6 @@ class _Analysis(cst.CSTVisitor):
         self.scopes: Mapping[cst.CSTNode, Scope | None] = {}
         self.module_scope: Scope
 
-    # --- spec construction ---------------------------------------------------
-
     def _target(self, func: cst.BaseExpression) -> tuple[str, str] | None:
         """The (module, name) of a called class, mapped to the kernel's, else ``None``."""
         origin: tuple[str, str] | None = None
@@ -337,9 +306,6 @@ class _Analysis(cst.CSTVisitor):
             origin = self.origins.get(func.value)
         elif isinstance(func, cst.Attribute) and isinstance(func.value, cst.Name):
             module = self.module_aliases.get(func.value.value)
-            # Through a drfs module import the class stays drfs' until that
-            # import is rewritten by hand (it is marked), so its keywords stay
-            # drfs' too: a run after that rewrites them.
             if module is not None and not module.startswith(DRFS):
                 origin = (module, func.attr.value)
         if origin is None:
@@ -385,11 +351,7 @@ class _Analysis(cst.CSTVisitor):
         return {assignment.name for assignment in scope.assignments}
 
     def subclass_declaring(self, view: str) -> str | None:
-        """Why ``view`` has a subclass in this module that would inherit an answer set on it.
-
-        A base is the class of its name here, however often that name is bound: the answer stays
-        on a doubt, never moves on one.
-        """
+        """Why a subclass here would inherit an answer set on ``view``; a doubt blocks the move."""
         children: dict[str, list[str]] = {}
         for name, shape in self.classes.items():
             for base in shape.bases:
@@ -479,23 +441,13 @@ class _Analysis(cst.CSTVisitor):
                 )
 
     def _registration(self, node: cst.Call) -> None:
-        """Note spec expressions given to ``<registry>.register(...)``, when it is certain.
-
-        Each conjunct is held by a case of ``test_a_use_that_is_not_a_registration_still_blocks``,
-        named here by its id: the method (``other method``), the receiver bound once, at module
-        level, to a construction (``bound twice``, ``built in a function``, ``shadowed in a
-        function``, ``not a construction``, ``unknown receiver``), the argument being the spec
-        itself (``unpacked``; ``wrapped`` and ``called`` hold the reference check in ``follow.py``).
-        The class constructed is held in ``_is_registry``.
-        """
+        """Note spec expressions given to ``<registry>.register(...)``, when it is certain."""
         func = node.func
         if not (isinstance(func, cst.Attribute) and func.attr.value == "register"):
             return
-        # A dotted receiver (``admin.site``) is no key of ``_registries``, which holds plain names.
         name = get_full_name_for_node(func.value) or ""
         scope = self.scopes[node]
         assert scope is not None
-        # Only the one module-level construction: a rebinding or a local of the same name is not it.
         if [a.node for a in scope[name]] != [self._registries.get(name)]:
             return
         self.registrations.update(id(arg.value) for arg in node.args if not arg.star)
@@ -532,8 +484,6 @@ class _Analysis(cst.CSTVisitor):
         return name in ("output_filter_from_call", "document_service_error") and not (
             _is_true(arg.value) or _is_false_or_none(arg.value)
         )
-
-    # --- references to names with nowhere to go ------------------------------
 
     def visit_Module(self, node: cst.Module) -> None:
         scope = self.scopes[node]
@@ -577,15 +527,12 @@ class _Rewrite(cst.CSTTransformer):
         self._insert_after: dict[int, list[cst.BaseStatement]] = {}
         self._decorator_keywords: dict[int, list[cst.Arg]] = {}
         self._renames: dict[int, str] = {}
-        # What the answers placed so far bring in, so a later one cannot bring in another thing
-        # under the same name, or the same thing under another: head to import, object to alias.
+        # What the answers placed so far bring in: head to import, object to alias.
         self._brought: dict[str, Carried] = {}
         self._spelled: dict[tuple[int, str, str | None], str | None] = {}
         self._plan_answers()
         self._plan_renames()
         self._dropped_names = {id(node) for node in analysis.dropped_references}
-
-    # --- marking ---------------------------------------------------------------
 
     def _line(self, node: cst.CSTNode) -> int:
         return self.a.positions[node].start.line
@@ -639,8 +586,6 @@ class _Rewrite(cst.CSTTransformer):
         if after and isinstance(result, cst.BaseStatement):
             return cst.FlattenSentinel([result, *after])
         return result
-
-    # --- imports ---------------------------------------------------------------
 
     def _plan_renames(self) -> None:
         """A renamed target imported under its old spelling renames those references too."""
@@ -730,8 +675,6 @@ class _Rewrite(cst.CSTTransformer):
             value=f"{updated_node.prefix}{quote}{target[0]}.{target[1]}{quote}"
         )
 
-    # --- success_status and response_finalizer --------------------------------
-
     def _plan_answers(self) -> None:
         """Move each spec's answer onto the views in this module that serve it, where one does."""
         self._answered: dict[tuple[str, str], list[str]] = {}
@@ -768,27 +711,7 @@ class _Rewrite(cst.CSTTransformer):
             )
 
     def _refusal(self, site: _UseSite, arrival: Arrival) -> str | None:
-        """Why the value's name means something else, or nothing yet, at ``site``; else ``None``.
-
-        A name the module already binds holds only as the very import the spec's
-        module spelled, at module level (``test_a_function_local_import_of_the_name_is_not_read``)
-        and above the class (``test_an_import_of_the_same_name_below_the_view_is_not_read``),
-        with nothing else binding it (``test_a_second_binding_of_the_name_is_not_read``), and
-        no other import of it (``test_a_name_the_view_binds_otherwise_is_not_carried``).
-        Each of the other refusals is a conjunct of its own:
-
-        * a star import at module level may bind the name
-          (``test_a_star_import_in_the_view_may_bind_the_name_the_answer_carries``);
-        * the class binds the name, in any way
-          (``test_an_annotated_name_the_class_binds_otherwise_is_not_carried``);
-        * an earlier answer of another spec brought in the name from elsewhere
-          (``test_two_arrivals_of_one_name_from_two_modules_do_not_share_it``);
-        * an earlier answer brought in the same name from a module under another spelling, which
-          ``AddImportsVisitor`` cannot write as one
-          (``test_one_object_imported_with_and_without_an_alias_is_left``), where a module itself
-          imported both ways is written as two lines
-          (``test_a_module_imported_with_and_without_an_alias_moves_both``).
-        """
+        """Why the value's name means something else, or nothing yet, at ``site``; else ``None``."""
         head, carried = arrival.head, arrival.carried
         if head is None or carried is None:
             return None
@@ -841,8 +764,7 @@ class _Rewrite(cst.CSTTransformer):
             self._insert(site.anchor, cst.parse_statement(f"{name} = {_source(value)}"))
             return f"{view}.{name}"
         actions = [site.action or ""]
-        # drfs serves a PATCH the update entry's spec only when the view has
-        # no partial_update entry of its own.
+        # drfs serves a PATCH the update entry's spec only with no partial_update entry.
         if site.action == "update" and "partial_update" not in site.entries:
             actions.append("partial_update")
         spelled: list[str] = []
@@ -874,8 +796,6 @@ class _Rewrite(cst.CSTTransformer):
         return updated_node.with_changes(
             decorator=call.with_changes(args=[*_closed(call.args), *added])
         )
-
-    # --- spec construction -----------------------------------------------------
 
     def _seat(
         self,

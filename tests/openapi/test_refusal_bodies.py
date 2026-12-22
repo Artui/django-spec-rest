@@ -239,14 +239,7 @@ _THEIRS = {403: TheirPermissionDenied, 401: TheirNotAuthenticated}
 class TestAPartialOfTheBody:
     """The body partial, a ``PATCH`` request or partial response, under ``COMPONENT_SPLIT_PATCH``.
 
-    The partial body is ``Patched<name>``, a name nobody reserves, so it is
-    resolved as ``<name>Request`` is under ``COMPONENT_SPLIT_REQUEST``: the
-    package registers nothing under its reserved name for it. Each test fails
-    if the extension names the partial body: it registers the reserved
-    component for it and arms it, and drf-spectacular takes no ``$ref`` of it,
-    so the project's class of the name, resolved next, is taken for the
-    package's.
-    """
+    Each test fails if the extension names it: nothing takes a ``$ref`` of what that arms."""
 
     def _generate(self, *patterns: URLPattern) -> dict[str, Any]:
         with patched_settings({"COMPONENT_SPLIT_PATCH": True, "COMPONENT_SPLIT_REQUEST": False}):
@@ -322,11 +315,7 @@ class TestUnderListMechanicsOnARefusal:
 class TestAListOfTheBody:
     """An instance of the body with ``many=True``, a plain ``ListSerializer`` carrying no override.
 
-    The override on the classes does not reach it, so the pagination naming of
-    a paginated list view descends to its child and asks the extension for the
-    name, takes no ``$ref`` of it, and leaves the component armed for the next
-    class of the name.
-    """
+    So a list view's pagination asks the extension for its name, and takes no ``$ref`` of it."""
 
     def test_a_project_s_serializer_of_the_name_after_a_list_beside_a_listed_200_is_refused(
         self, code: int

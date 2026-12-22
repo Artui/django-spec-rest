@@ -1,5 +1,3 @@
-"""Invoice model — single resource so the example stays focused."""
-
 from __future__ import annotations
 
 from django.db import models

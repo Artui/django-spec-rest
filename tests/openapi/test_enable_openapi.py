@@ -25,6 +25,7 @@ from django_spec_rest import (
 )
 from django_spec_rest.openapi import enable_openapi
 from django_spec_rest.openapi.reserved_components_hook import reserved_components_hook
+from django_spec_rest.openapi.service_auto_schema import ServiceAutoSchema
 
 _PROBE = """
 import sys
@@ -57,8 +58,6 @@ def test_importing_the_openapi_package_leaves_drf_spectacular_unimported() -> No
 
 def test_enable_openapi_attaches_service_auto_schema_to_views() -> None:
     enable_openapi()
-    from django_spec_rest.openapi.service_auto_schema import ServiceAutoSchema
-
     for view_cls in (
         ServiceCreateView,
         ServiceUpdateView,

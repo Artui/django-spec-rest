@@ -19,7 +19,7 @@ from django_spec_rest import (
     selector_action,
     service_action,
 )
-from django_spec_rest.openapi._resolve import (
+from django_spec_rest.openapi.utils import (
     resolve_discriminated_action,
     resolve_selector_spec,
     resolve_service_spec,

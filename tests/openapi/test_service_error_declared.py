@@ -133,13 +133,7 @@ class _Everywhere(ServiceAutoSchema):
 
 
 class _ApiSchema(ServiceAutoSchema):
-    """myclub-member's ``ApiSchema``, less the 422 correction the default now is.
-
-    It reached drfs' private ``resolve_service_spec`` to pop the 422 from every
-    operation whose spec did not set ``document_service_error=True``. Here the
-    subclass carries none of that: what it popped is not documented, and a
-    spec keeping its 422 declares it in ``metadata``.
-    """
+    """A project's schema class that once popped the 422 the package no longer documents unasked."""
 
 
 urlpatterns = [

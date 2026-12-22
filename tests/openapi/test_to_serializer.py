@@ -6,7 +6,7 @@ from rest_framework import serializers
 from rest_framework_dataclasses.serializers import DataclassSerializer
 
 from django_spec_rest import renderable_serializer_class
-from django_spec_rest.openapi._to_serializer import to_serializer_class
+from django_spec_rest.openapi._to_serializer_class import to_serializer_class
 
 
 @dataclass

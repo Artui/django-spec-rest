@@ -6,10 +6,7 @@ from rest_framework import serializers
 class _PermissionDeniedList(serializers.ListSerializer):
     """What ``many=True`` of the body builds, a class of its own so the schema can name it.
 
-    ``openapi.utils`` annotates it with the body's component name: the
-    pagination naming of a list view then stops at the list rather than asking
-    the body's extension, which arms a component nothing takes a ``$ref`` of.
-    """
+    ``openapi.utils`` names it, or a list view's pagination would arm the body's component."""
 
 
 class PermissionDeniedSerializer(serializers.Serializer):
