@@ -15,6 +15,7 @@ from django_spec_rest.service_specs.drf_permission_check_denied import DRFPermis
 from django_spec_rest.service_specs.drf_permission_check_not_authenticated import (
     DRFPermissionCheckNotAuthenticated,
 )
+from django_spec_rest.service_specs.pair_as import pair_as
 from django_spec_rest.service_specs.permission_denied import permission_denied
 from django_spec_rest.service_specs.translate_drf_refusals import translate_drf_refusals
 from django_spec_rest.service_specs.utils import carried, offline_action
@@ -69,7 +70,12 @@ class DRFPermissionCheck(PermissionCheck):
     kernel's ``dispatch`` carries the request a run arrived on, or a role
     view built for the operation, that way. Each is the seed, else the
     context's entry, and ``None`` in either place is no value. A carried
-    view, or DRF ``Request``, is asked as it is, with nothing filled onto it. Where the call
+    view, or DRF ``Request``, is asked as it is, with nothing filled onto it,
+    where its user is the principal asked about. Where it is another, as for each
+    other link of an
+    [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor], the
+    classes are asked against copies whose ``request.user`` and
+    ``view.request.user`` are that principal, and the live pair is left alone. Where the call
     carries one and not the other, the missing half is the offline pair's,
     built as below, so no class is ever handed ``None`` for a request or a
     view; where it carries neither, the whole offline pair is asked. The
@@ -120,7 +126,10 @@ class DRFPermissionCheck(PermissionCheck):
         view: Any = None,
     ) -> bool:
         """Whether every ``has_permission`` admits ``principal``, raising on the first refusal."""
-        request, view = self._pair(principal, arguments, call_context, request=request, view=view)
+        with translate_drf_refusals():
+            request, view = self._pair(
+                principal, arguments, call_context, request=request, view=view
+            )
         for permission in self._permissions():
             with translate_drf_refusals():
                 admitted = permission.has_permission(request, view)
@@ -142,7 +151,10 @@ class DRFPermissionCheck(PermissionCheck):
         """Whether every ``has_object_permission`` admits ``principal`` to the ``target``."""
         if not isinstance(target, Model):
             return True
-        request, view = self._pair(principal, arguments, call_context, request=request, view=view)
+        with translate_drf_refusals():
+            request, view = self._pair(
+                principal, arguments, call_context, request=request, view=view
+            )
         for permission in self._permissions():
             with translate_drf_refusals():
                 admitted = permission.has_object_permission(request, view, target)
@@ -184,7 +196,7 @@ class DRFPermissionCheck(PermissionCheck):
         request: Any,
         view: Any,
     ) -> tuple[Any, Any]:
-        """The request and view to ask against: the call's, else its offline pair's."""
+        """The request and view to ask against: the call's, else its offline pair's, as asked of."""
         seeds = {"request": request, "view": view}
         request = carried("request", seeds, call_context)
         view = carried("view", seeds, call_context)
@@ -195,7 +207,7 @@ class DRFPermissionCheck(PermissionCheck):
             )
             request = offline.request if plain is not None or request is None else request
             view = offline.view if view is None else view
-        return request, view
+        return pair_as(principal, request, view)
 
     def _context(
         self,

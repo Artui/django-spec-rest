@@ -29,6 +29,7 @@ from django_service_specs.specs.selector_spec import SelectorSpec as KernelSelec
 from django_service_specs.specs.server_owned_keys import server_owned_keys
 from django_service_specs.specs.service_spec import ServiceSpec as KernelServiceSpec
 from django_service_specs.types.dispatch_error import DispatchError
+from django_service_specs.types.impersonating import Impersonating
 from django_service_specs.types.transport_key import TRANSPORT_KEY
 from django_service_specs.types.unknown_arguments import UnknownArguments
 from django_service_specs.types.unset import UNSET
@@ -39,7 +40,9 @@ from rest_framework.request import Request
 from django_spec_rest.dispatch.kernel_refusals import RefusedCall, answering_refusals
 from django_spec_rest.service_specs.recording_spec import KernelSpec, recording_spec
 from django_spec_rest.service_specs.register_drf_row_errors import register_drf_row_errors
+from django_spec_rest.service_specs.request_principal import request_principal
 from django_spec_rest.service_specs.seed_named_fields import seed_named_fields
+from django_spec_rest.service_specs.seen_as import seen_as
 from django_spec_rest.service_specs.serializer_validator import BOUND, SerializerValidator
 from django_spec_rest.service_specs.utils import (
     EDGE_CALL,
@@ -186,6 +189,7 @@ def dispatch_kernel_spec(
     view: Any,
     request: Request,
     call_context: dict[str, Any],
+    principal: Any = UNSET,
     target: Any = UNSET,
     view_hooks: ViewHooks | None = None,
     on_target: Callable[[Any], None] | None = None,
@@ -195,8 +199,14 @@ def dispatch_kernel_spec(
     """Run a kernel ``spec`` for ``request`` through the kernel's ``dispatch``."""
     hooks = view_hooks if view_hooks is not None else ViewHooks()
     with answering_refusals(request) as refused:
+        principal = request_principal(request, principal, view=view)
         state = _edge_state(
-            spec, view=view, request=request, hooks=hooks, call_context=call_context
+            spec,
+            view=view,
+            request=request,
+            principal=principal,
+            hooks=hooks,
+            call_context=call_context,
         )
         token = EDGE_CALL.set(state)
         try:
@@ -204,6 +214,7 @@ def dispatch_kernel_spec(
                 spec,
                 view=view,
                 request=request,
+                principal=principal,
                 hooks=hooks,
                 query=query,
                 refused=refused,
@@ -211,14 +222,14 @@ def dispatch_kernel_spec(
             )
             grant, seeds = _admitted(
                 dispatched,
-                principal=request.user,
+                principal=principal,
                 arguments=arguments,
                 call_context=call_context,
                 pool_seeds=pool_seeds,
             )
             found = _resolved(
                 dispatched,
-                principal=request.user,
+                principal=principal,
                 arguments=arguments,
                 call_context=call_context,
                 target=target,
@@ -231,7 +242,7 @@ def dispatch_kernel_spec(
                 return found
             result = dispatch(
                 dispatched,
-                principal=request.user,
+                principal=principal,
                 arguments=arguments,
                 grant=found[1],
                 seeds=found.seeds if isinstance(found, ResolvedTarget) else seeds,
@@ -252,13 +263,16 @@ def _read_call(
     *,
     view: Any,
     request: Request,
+    principal: Any,
     hooks: ViewHooks,
     query: QueryDict | None,
     refused: RefusedCall,
     pool_seeds: PoolSeeds,
 ) -> tuple[KernelSpec, dict[str, Any], dict[str, Any], tuple[Any, Any] | None]:
     """The spec to dispatch, the overlay, the arguments and the held body of one call."""
-    form_body = _is_form_body(spec, request=request, refused=refused, pool_seeds=pool_seeds)
+    form_body = _is_form_body(
+        spec, request=request, principal=principal, refused=refused, pool_seeds=pool_seeds
+    )
     extra_kwargs, pinned, server = _overlay(spec, hooks)
     edge_call_state().author_values = extra_kwargs
     dispatched = recording_spec(spec, lenient=form_body or _lenient_json_body(view))
@@ -279,7 +293,7 @@ def _read_call(
     except DispatchError:
         judge_without_arguments(
             dispatched,
-            principal=request.user,
+            principal=principal,
             call_context=state.call_context,
             pool_seeds=pool_seeds,
         )
@@ -300,7 +314,12 @@ def _lenient_json_body(view: Any) -> bool:
 
 
 def _is_form_body(
-    spec: KernelSpec, *, request: Request, refused: RefusedCall, pool_seeds: PoolSeeds
+    spec: KernelSpec,
+    *,
+    request: Request,
+    principal: Any,
+    refused: RefusedCall,
+    pool_seeds: PoolSeeds,
 ) -> bool:
     """Whether DRF parsed the request's body as a form: the call's first read of it."""
     try:
@@ -309,7 +328,7 @@ def _is_form_body(
         refused.spec = spec
         judge_without_arguments(
             spec,
-            principal=request.user,
+            principal=principal,
             call_context=edge_call_state().call_context,
             pool_seeds=pool_seeds,
         )
@@ -321,17 +340,20 @@ def _edge_state(
     *,
     view: Any,
     request: Request,
+    principal: Any,
     hooks: ViewHooks,
     call_context: dict[str, Any],
 ) -> EdgeCallState:
     """The edge's state for one call of ``spec``, set before anything describes its serializer."""
+    seen = seen_as(principal)
+    impersonator = principal.actor if isinstance(principal, Impersonating) else None
     validator = spec.validator if isinstance(spec, KernelServiceSpec) else None
     provider = validator.serializer_context if isinstance(validator, SerializerValidator) else None
-    ambient = {"request": request, "view": view}
+    ambient = {"request": request, "view": view, "impersonator": impersonator}
 
     def describe_context() -> dict[str, Any]:
         return serializer_context(
-            request.user,
+            seen,
             ambient,
             None,
             view_layers=hooks.input_serializer_context,
@@ -343,7 +365,7 @@ def _edge_state(
     return EdgeCallState(
         call_context=call_context,
         view_hooks=hooks,
-        principal=request.user,
+        principal=seen,
         describing=(validator,) if isinstance(validator, SerializerValidator) else (),
         describe_context=describe_context,
     )

@@ -291,13 +291,8 @@ def test_a_capture_named_like_a_field_leaves_the_body_s_value(fmt: str) -> None:
     assert _SEEN["data"] == {"title": "t", "tenant": 999}
 
 
-@pytest.mark.parametrize("name", ["request", "view"])
-def test_a_field_named_request_or_view_is_still_the_caller_s(name: str) -> None:
-    """Kernel 0.48.0 lets such a field take the seat; this pin fails when the kernel refuses it."""
-    view = _create_view(_serializer_with(name, serializers.CharField()))
-    _SEEN.clear()
-
-    response = view(_factory.post("/", {"title": "t", name: "sent"}, format="json"))
-
-    assert response.status_code == 204, response.data
-    assert _SEEN["data"] == {"title": "t", name: "sent"}
+@pytest.mark.parametrize("name", ["request", "view", "impersonator"])
+def test_a_field_named_like_what_dispatch_hands_every_callable_is_refused(name: str) -> None:
+    """The kernel hands these three on every mount, so ``as_view()`` refuses the field."""
+    with pytest.raises(ImproperlyConfigured, match=rf"\['{name}'\], which dispatch"):
+        _create_view(_serializer_with(name, serializers.CharField()))

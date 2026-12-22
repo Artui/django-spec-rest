@@ -5,8 +5,12 @@ from typing import Any, cast
 from urllib.parse import urlsplit
 
 from django.http import HttpRequest, QueryDict
+from django_service_specs.types.impersonating import Impersonating
 from rest_framework.request import Request
 
+from django_spec_rest.service_specs.copy_request import copy_request
+from django_spec_rest.service_specs.put_user import put_user
+from django_spec_rest.service_specs.seat_subject import seat_subject
 from django_spec_rest.types.offline_context import OfflineContext
 from django_spec_rest.types.offline_http_request import OfflineHttpRequest
 from django_spec_rest.types.offline_service_view import OfflineServiceView
@@ -39,7 +43,13 @@ def build_offline_context(
         user: Set as ``request.user``, so callables and permissions that read it behave
             as on HTTP. ``request.auth`` is ``None``, set without running DRF's
             authenticators, so reading it never replaces this user: a scope
-            check off DRF is the transport's to make.
+            check off DRF is the transport's to make. An
+            [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor]
+            is ``request.user`` whole, as it is ``user`` in the call's pool, so code
+            expecting one person fails rather than answers for one link. An
+            [`Impersonating`][django_service_specs.types.impersonating.Impersonating]
+            sets its subject, once the project's policy allows it, and stays the
+            context's ``user``, the principal to hand ``dispatch``.
         params: Seeds ``request.data``, straight into DRF's parsed-data cache (a
             synthetic request has no stream to parse), for a callable that reads it.
             It is *not* what the spec validates: the kernel validates the
@@ -83,16 +93,21 @@ def build_offline_context(
     Returns: The
         [`OfflineContext`][django_spec_rest.types.offline_context.OfflineContext]
         to hand to ``dispatch``.
+
+    Raises:
+        NotPermitted: ``user`` is an ``Impersonating`` the project's policy refuses.
+        PrincipalUnavailable: ``user`` is an ``Impersonating`` with a deactivated person.
     """
     base: HttpRequest = (
-        _copy_request(http_request) if http_request is not None else _synthesize_request(host)
+        copy_request(http_request) if http_request is not None else _synthesize_request(host)
     )
     base.method = "POST"
     if query_params is not None:
         base.GET = _build_query_dict(query_params)  # ty: ignore[invalid-assignment]
     raw: Any = Request(base)
     drf_request: Request = cast(Request, raw)
-    drf_request.user = user
+    put_user(drf_request, None if isinstance(user, Impersonating) else user)
+    seat_subject(drf_request, user)
     drf_request.auth = None
     drf_request._authenticator = None  # ty: ignore[missing-attribute]
     drf_request._full_data = params if params is not None else {}  # ty: ignore[missing-attribute]
@@ -100,13 +115,6 @@ def build_offline_context(
         request=drf_request, action=action, kwargs=dict(kwargs) if kwargs is not None else {}
     )
     return OfflineContext(user=user, request=drf_request, view=view)
-
-
-def _copy_request(http_request: HttpRequest) -> HttpRequest:
-    """Shallow-copy the caller's request so the derived one owns its own attributes."""
-    clone: Any = object.__new__(type(http_request))
-    clone.__dict__.update(http_request.__dict__)
-    return cast(HttpRequest, clone)
 
 
 def _synthesize_request(host: str | None) -> OfflineHttpRequest:
