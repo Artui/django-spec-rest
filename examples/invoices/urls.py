@@ -15,6 +15,7 @@ from invoices.views import (
     InvoiceReceiptView,
     InvoiceViewSet,
     LinkedInvoiceListView,
+    MyInvoiceViewSet,
     ReviewInvoiceListView,
     SentInvoiceListView,
     StaffInvoiceListView,
@@ -26,6 +27,7 @@ router.register("invoices", InvoiceViewSet, basename="invoice")
 router.register("intake", IntakeViewSet, basename="intake")
 router.register("coded-invoices", CodedInvoiceViewSet, basename="coded-invoice")
 router.register("drafts", DraftInvoiceViewSet, basename="draft")
+router.register("my-invoices", MyInvoiceViewSet, basename="my-invoice")
 
 urlpatterns = [
     path("invoice-imports/", InvoiceImportView.as_view(), name="invoice-imports"),

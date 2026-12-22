@@ -24,6 +24,18 @@ takes `pool_seeds`, the seeds its spec's callables are resolved with (on
 
 ::: django_spec_rest.views.mutation.mutation_flow_mixin.MutationFlowMixin
 
+## Whom a request runs as
+
+Every view above, and every viewset and mixin of [Viewsets](viewsets.md), carries
+this hook. It is not imported: override the method. See
+[Impersonation](../recipes/impersonation.md).
+
+::: django_spec_rest.views.principal_mixin.PrincipalMixin
+    options:
+      members:
+        - get_principal
+        - handed_principal
+
 ## Settings
 
 ::: django_spec_rest.settings.lenient_json_body

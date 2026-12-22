@@ -88,7 +88,8 @@ server = MCPServer(pool_seeds=DEFAULT_POOL_SEEDS.extend(request=drf_request))
 
 A registered `request` is the value at every stage of a tool's call and a kernel
 resource's read, and its resolver is handed the call's own. The wrapped request
-is a copy, with the principal as its `user`, so the call's own is untouched. Its
+is a copy, with the principal as its `user` ([who that is](impersonation.md#off-http)
+for a chain or an impersonation), so the call's own is untouched. Its
 `query_params` are the query string of the MCP endpoint's `POST`, usually empty,
 so a selector reading a value there falls to its default; pass `query_params=` to
 `build_offline_context` for a value the project fixes.

@@ -45,7 +45,8 @@ a viewset declares no `spec`, and DRF refuses that keyword with a `TypeError`.
 ## What the edge reads from a request
 
 The view turns the request into the one dict of arguments the kernel's
-`dispatch` takes, and the principal into `request.user`:
+`dispatch` takes. The principal is `request.user`, or whom the view's
+[`get_principal`](recipes/impersonation.md) answers:
 
 - **Route captures** the spec declares as parameters (`reads`, a target
   selector's `reads`, or `context_arguments`) are arguments, coerced to their

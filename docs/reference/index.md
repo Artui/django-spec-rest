@@ -10,7 +10,8 @@ and documented there. This package documents what it adds over DRF.
 
 - **[Views](views.md)**: `ServiceCreateView`, `ServiceUpdateView`,
   `ServiceDeleteView`, `SelectorListView`, `SelectorRetrieveView`,
-  `MutationFlowMixin`, `resolve_mutation_instance`.
+  `MutationFlowMixin`, `resolve_mutation_instance`, and the `get_principal` hook
+  each view carries.
 - **[Viewsets](viewsets.md)**: `ServiceViewSet`, `SelectorViewSet`, the
   per-action mixins, `ActionSerializerResolver`, `@service_action`,
   `@selector_action`, `GetQuerysetScopeWarning`.

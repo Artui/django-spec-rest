@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 from asgiref.sync import async_to_sync
+from django.contrib.auth.mixins import UserPassesTestMixin
 from django.contrib.auth.models import User
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.http import Http404
@@ -118,6 +119,29 @@ class TestWhoEarlyCodeSees:
             ("get_queryset", "customer"),
             ("customer", "agent"),
         ]
+
+    @ALLOWED
+    def test_code_ahead_of_drf_s_request_reads_whom_django_authenticated(self) -> None:
+        read: list[Any] = []
+
+        class _Early(UserPassesTestMixin, _List):
+            def setup(self, request: Any, *args: Any, **kwargs: Any) -> None:
+                super().setup(request, *args, **kwargs)
+                read.append(name_of(request.user))
+
+            def test_func(self) -> bool:
+                read.append(name_of(self.request.user))
+                return True
+
+            def initial(self, request: Any, *args: Any, **kwargs: Any) -> None:
+                super().initial(request, *args, **kwargs)
+                read.append((name_of(request.user), request.auth))
+
+        request = factory.get("/", headers=_AS_CUSTOMER)
+        request.user = User.objects.get(username="agent")
+
+        assert _Early.as_view()(request).status_code == 200
+        assert read == ["agent", "agent", ("customer", "token-agent")]
 
     @UNSET_POLICY
     def test_early_code_that_swallows_the_refusal_still_never_sees_the_subject(self) -> None:

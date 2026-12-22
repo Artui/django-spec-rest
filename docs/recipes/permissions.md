@@ -39,6 +39,11 @@ DRF's `get_permissions` does:
   is allowed: DRF has no such question, and the class-level check has
   already run.
 
+**A chain is asked link by link.** For the kernel's `ActingFor`, each class reads
+the link it is asked about as `request.user` and as `view.request.user`. The
+view's own `permission_classes` judge the authenticated person alone; see
+[A chain and `permission_classes`](impersonation.md#a-chain-and-permission_classes).
+
 Each refusal is the kernel's `NotPermitted` as well, so a caller of the
 kernel's `dispatch` catches it by the kernel's class. A class answering
 `False` is also the kernel's `PermissionCheckDenied`, carrying the

@@ -45,3 +45,4 @@ REST_FRAMEWORK = {
 }
 
 SERVICE_SPECS_FIELD_SCHEMA_REGISTRY = "invoices.field_schemas.FIELD_SCHEMAS"
+SERVICE_SPECS_IMPERSONATION_POLICY = "invoices.impersonation.may_impersonate"
