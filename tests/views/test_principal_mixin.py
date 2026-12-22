@@ -1,0 +1,408 @@
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from asgiref.sync import async_to_sync
+from django.contrib.auth.models import User
+from django.core.exceptions import ImproperlyConfigured, PermissionDenied
+from django.http import Http404
+from django.test import override_settings
+from django_service_specs import (
+    Impersonating,
+    NotPermitted,
+    PrincipalUnavailable,
+    SelectorKind,
+    SelectorSpec,
+    ServiceSpec,
+    Unrestricted,
+    dispatch,
+)
+from rest_framework.exceptions import AuthenticationFailed, NotAuthenticated
+from rest_framework.permissions import BasePermission, IsAdminUser
+from rest_framework.renderers import BrowsableAPIRenderer
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.settings import api_settings
+from rest_framework.viewsets import GenericViewSet
+
+from django_spec_rest import (
+    ActionSerializerResolver,
+    SelectorListView,
+    ServiceCreateView,
+    ServiceViewSet,
+    selector_action,
+    service_action,
+)
+from django_spec_rest.selectors.utils import dispatch_selector_for_spec
+from django_spec_rest.service_specs.serializer_presenter import SerializerPresenter
+from tests.impersonation import (
+    ALLOWED,
+    ASKED,
+    UNSET_POLICY,
+    AsHeader,
+    ByHeader,
+    call,
+    factory,
+    name_of,
+    people,
+)
+from tests.testapp.serializers import AuthorSerializer
+
+pytestmark = pytest.mark.django_db
+
+SEEN: list[Any] = []
+
+
+@pytest.fixture(autouse=True)
+def _people() -> None:
+    SEEN.clear()
+    ASKED.clear()
+    people()
+
+
+def _who(*, user: Any, impersonator: Any) -> list[Any]:
+    SEEN.append((name_of(user), name_of(impersonator)))
+    return []
+
+
+_SPEC = SelectorSpec(
+    kind=SelectorKind.LIST,
+    selector=_who,
+    permissions=(Unrestricted(),),
+    presenter=SerializerPresenter(AuthorSerializer),
+)
+_WRITE = ServiceSpec(service=_who, permissions=(Unrestricted(),))
+_AS_CUSTOMER = {"X-User": "agent", "X-As": "customer"}
+
+
+class _List(AsHeader, SelectorListView):
+    spec = _SPEC
+
+
+def _impersonate(request: Any) -> Any:
+    return Impersonating(actor=request.user, subject=User.objects.get(username="customer"))
+
+
+class TestWhoEarlyCodeSees:
+    @ALLOWED
+    def test_initial_check_permissions_and_get_queryset_read_the_subject(self) -> None:
+        class _Early(_List):
+            def initial(self, request: Any, *args: Any, **kwargs: Any) -> None:
+                SEEN.append(("initial", name_of(request.user)))
+                super().initial(request, *args, **kwargs)
+
+            def check_permissions(self, request: Any) -> None:
+                SEEN.append(("check_permissions", name_of(request.user)))
+                super().check_permissions(request)
+
+            def get_queryset(self) -> Any:
+                SEEN.append(("get_queryset", name_of(self.request.user)))
+                return super().get_queryset()
+
+            def list(self, request: Any, *args: Any, **kwargs: Any) -> Any:
+                self.get_queryset()
+                return super().list(request, *args, **kwargs)
+
+        assert call(_Early.as_view()).status_code == 200
+        assert SEEN == [
+            ("initial", "customer"),
+            ("check_permissions", "customer"),
+            ("get_queryset", "customer"),
+            ("customer", "agent"),
+        ]
+
+    @UNSET_POLICY
+    def test_early_code_that_swallows_the_refusal_still_never_sees_the_subject(self) -> None:
+        class _Swallows(_List):
+            def initial(self, request: Any, *args: Any, **kwargs: Any) -> None:
+                try:
+                    SEEN.append(name_of(request.user))
+                except NotPermitted:
+                    SEEN.append(name_of(request.user))
+                super().initial(request, *args, **kwargs)
+
+        assert call(_Swallows.as_view()).status_code == 403
+        assert SEEN == ["agent"]
+
+    @ALLOWED
+    def test_a_view_that_authenticates_lazily_is_asked_before_its_classes(self) -> None:
+        class _Lazy(_List):
+            def perform_authentication(self, request: Any) -> None: ...
+
+        assert call(_Lazy.as_view()).status_code == 200
+        assert SEEN == [("customer", "agent")]
+
+    @ALLOWED
+    def test_a_user_the_view_put_there_first_is_whom_the_hook_reads(self) -> None:
+        class _Records(BasePermission):
+            def has_permission(self, request: Any, view: Any) -> bool:
+                SEEN.append(name_of(request.user))
+                return True
+
+        class _Put(_List):
+            permission_classes = [_Records]
+
+            def initialize_request(self, request: Any, *args: Any, **kwargs: Any) -> Any:
+                made = super().initialize_request(request, *args, **kwargs)
+                made.user = User.objects.get(username="agent")
+                return made
+
+        assert call(_Put.as_view(), headers={"X-As": "customer"}).status_code == 200
+        assert SEEN == ["customer", ("customer", "agent")]
+
+    @ALLOWED
+    def test_request_auser_answers_the_subject(self) -> None:
+        class _Async(_List):
+            def list(self, request: Any, *args: Any, **kwargs: Any) -> Response:
+                return Response(name_of(async_to_sync(request.auser)()))
+
+        assert call(_Async.as_view()).data == "customer"
+
+
+class TestTheHook:
+    @ALLOWED
+    def test_it_is_asked_once_a_request(self) -> None:
+        asked: list[Any] = []
+
+        class _Counts(_List):
+            renderer_classes = [BrowsableAPIRenderer]
+
+            def get_principal(self, request: Any) -> Any:
+                asked.append(name_of(request.user))
+                return super().get_principal(request)
+
+        view = _Counts.as_view()
+        assert call(view).status_code == 200
+        assert asked == ["agent"]
+        assert call(view, "options").status_code == 200
+        assert asked == ["agent", "agent"]
+
+    @ALLOWED
+    @pytest.mark.parametrize("viewset", [False, True], ids=["view", "viewset"])
+    def test_as_view_takes_it_as_a_function_of_the_request(self, viewset: bool) -> None:
+        if viewset:
+            view = ServiceViewSet.as_view(
+                {"get": "list"},
+                action_specs={"list": _SPEC},
+                get_principal=_impersonate,
+                authentication_classes=[ByHeader],
+            )
+        else:
+            view = SelectorListView.as_view(
+                spec=_SPEC, get_principal=_impersonate, authentication_classes=[ByHeader]
+            )
+
+        assert call(view).status_code == 200
+        assert SEEN == [("customer", "agent")]
+
+    @pytest.mark.parametrize("base", [SelectorListView, ServiceCreateView, ServiceViewSet])
+    def test_an_async_one_is_refused_when_the_view_is_built(self, base: Any) -> None:
+        async def hook(self: Any, request: Any) -> Any: ...
+
+        actions = ({"get": "list"},) if base is ServiceViewSet else ()
+        with pytest.raises(ImproperlyConfigured, match="_Async.get_principal must be a sync"):
+            type("_Async", (base,), {"get_principal": hook}).as_view(*actions)
+        with pytest.raises(ImproperlyConfigured, match="get_principal must be a sync"):
+            base.as_view(*actions, get_principal=hook)
+
+    def test_one_that_cannot_be_called_is_refused_when_the_view_is_built(self) -> None:
+        with pytest.raises(ImproperlyConfigured, match="get_principal must be a sync callable"):
+            SelectorListView.as_view(spec=_SPEC, get_principal=None)
+
+    def test_none_names_nobody(self) -> None:
+        view = _List.as_view(get_principal=lambda request: None)
+
+        with pytest.raises(ImproperlyConfigured, match="is None, which names nobody"):
+            call(view)
+        assert SEEN == []
+
+    def test_none_is_the_answer_where_drf_authenticates_nobody_as_none(self) -> None:
+        with override_settings(
+            REST_FRAMEWORK={
+                **api_settings.user_settings,
+                "UNAUTHENTICATED_USER": None,
+            }
+        ):
+            assert call(_List.as_view(), headers={"X-None": "1"}).status_code == 200
+        assert SEEN == [(None, None)]
+
+    def test_one_reading_its_own_answer_is_refused(self) -> None:
+        class _Loops(_List):
+            def get_principal(self, request: Any) -> Any:
+                return self.handed_principal(request)
+
+        with pytest.raises(ImproperlyConfigured, match="asked for its own answer"):
+            call(_Loops.as_view())
+
+    def test_a_user_it_answers_runs_the_call_and_leaves_the_request_s(self) -> None:
+        view = _List.as_view(get_principal=lambda request: User.objects.get(username="customer"))
+
+        response = call(view)
+
+        assert SEEN == [("customer", None)]
+        assert name_of(response.request_seen.user) == "agent"
+
+
+class TestARefusal:
+    @pytest.mark.parametrize(
+        ("refusal", "status"),
+        [
+            (NotPermitted("Not you."), 403),
+            (PrincipalUnavailable("Gone."), 403),
+            (PermissionDenied(), 403),
+            (Http404(), 404),
+            (NotAuthenticated(), 401),
+        ],
+        ids=lambda value: type(value).__name__,
+    )
+    @pytest.mark.parametrize("browsable", [False, True], ids=["json", "browsable"])
+    def test_the_hook_s_own_is_a_drf_response(
+        self, refusal: Exception, status: int, browsable: bool
+    ) -> None:
+        def hook(request: Any) -> Any:
+            raise refusal
+
+        class _Refuses(ServiceViewSet):
+            authentication_classes = [ByHeader]
+            action_specs = {"list": _SPEC, "create": _WRITE}
+
+        renderers = [BrowsableAPIRenderer] if browsable else api_settings.DEFAULT_RENDERER_CLASSES
+        view = _Refuses.as_view(
+            {"get": "list", "post": "create"}, get_principal=hook, renderer_classes=renderers
+        )
+
+        response = call(view)
+
+        assert response.status_code == status
+        assert SEEN == []
+        assert b'method="POST"' not in response.content
+
+    def test_a_failed_authentication_never_asks_the_hook(self) -> None:
+        class _Fails(ByHeader):
+            def authenticate(self, request: Any) -> Any:
+                raise AuthenticationFailed()
+
+        def hook(request: Any) -> Any:  # pragma: no cover - never asked
+            SEEN.append("asked")
+            return request.user
+
+        view = SelectorListView.as_view(
+            spec=_SPEC,
+            get_principal=hook,
+            authentication_classes=[_Fails],
+            renderer_classes=[BrowsableAPIRenderer],
+        )
+
+        assert call(view).status_code == 401
+        assert SEEN == []
+
+    @pytest.mark.parametrize(
+        ("headers", "status"), [({}, 401), (_AS_CUSTOMER, 403)], ids=["anonymous", "subject"]
+    )
+    @ALLOWED
+    def test_who_is_asked_to_sign_in_is_decided_by_who_authenticated(
+        self, headers: Any, status: int
+    ) -> None:
+        response = call(_List.as_view(permission_classes=[IsAdminUser]), headers=headers)
+
+        assert response.status_code == status
+
+
+class TestHandedPrincipal:
+    def test_it_is_the_request_s_user_with_no_hook(self) -> None:
+        class _Second(SelectorListView):
+            authentication_classes = [ByHeader]
+            spec = _SPEC
+
+            def list(self, request: Any, *args: Any, **kwargs: Any) -> Response:
+                assert self.handed_principal(request) is request.user
+                return Response()
+
+        assert call(_Second.as_view()).status_code == 200
+
+    @ALLOWED
+    def test_a_second_call_runs_as_the_first_did(self) -> None:
+        class _Second(_List):
+            def list(self, request: Any, *args: Any, **kwargs: Any) -> Response:
+                dispatch(_SPEC, principal=self.handed_principal(request), arguments={})
+                return super().list(request, *args, **kwargs)
+
+        assert call(_Second.as_view()).status_code == 200
+        assert SEEN == [("customer", "agent"), ("customer", "agent")]
+
+    @ALLOWED
+    def test_a_view_of_one_s_own_hands_a_principal_to_the_dispatch_function(self) -> None:
+        class _Own(SelectorListView):
+            authentication_classes = [ByHeader]
+
+            def list(self, request: Any, *args: Any, **kwargs: Any) -> Response:
+                dispatch_selector_for_spec(self, _SPEC, principal=_impersonate(request))
+                return Response(name_of(request.user))
+
+        assert call(_Own.as_view()).data == "customer"
+        assert SEEN == [("customer", "agent")]
+
+
+class TestAViewTheHookIsNeverSeatedOn:
+    """Its permission classes were asked about another person, so its first call is refused."""
+
+    @staticmethod
+    def _actions() -> dict[str, Any]:
+        def read(self: Any) -> None: ...
+        def write(self: Any) -> None: ...
+
+        return {
+            "authentication_classes": [ByHeader],
+            "read": selector_action(_SPEC)(read),
+            "write": service_action(_WRITE)(write),
+        }
+
+    @pytest.mark.parametrize(("method", "action"), [("get", "read"), ("post", "write")])
+    def test_drf_s_own_viewset_with_a_hook(self, method: str, action: str) -> None:
+        bare = type("_Bare", (AsHeader, GenericViewSet), self._actions())
+
+        with pytest.raises(ImproperlyConfigured, match="_Bare defines get_principal"):
+            call(bare.as_view({method: action}), method)
+        assert SEEN == []
+
+    def test_a_mixin_listed_behind_drf_s_view(self) -> None:
+        behind = type(
+            "_Behind", (AsHeader, GenericViewSet, ActionSerializerResolver), self._actions()
+        )
+
+        with pytest.raises(ImproperlyConfigured, match="_Behind.get_principal.. was not asked"):
+            call(behind.as_view({"get": "read"}))
+        assert SEEN == []
+
+    @ALLOWED
+    def test_the_mixin_listed_first_seats_it(self) -> None:
+        first = type(
+            "_First", (AsHeader, ActionSerializerResolver, GenericViewSet), self._actions()
+        )
+
+        assert call(first.as_view({"get": "read"})).status_code == 200
+        assert SEEN == [("customer", "agent")]
+
+    def test_drf_s_own_viewset_with_no_hook_runs_as_ever(self) -> None:
+        bare = type("_Bare", (GenericViewSet,), self._actions())
+
+        assert call(bare.as_view({"get": "read"})).status_code == 200
+        assert SEEN == [("agent", None)]
+
+
+def test_the_schema_of_a_view_with_a_hook_is_the_one_without() -> None:
+    generators = pytest.importorskip("drf_spectacular.generators")
+    from django.urls import path
+
+    def document(base: Any) -> Any:
+        view = type("_Listed", (base,), {"spec": _SPEC, "__doc__": "Rows."})
+        patterns = [path("a/", view.as_view())]
+        generator = generators.SchemaGenerator(patterns=patterns)
+        return generator.get_schema(request=Request(factory.get("/"), authenticators=[ByHeader()]))
+
+    class _Plain(SelectorListView):
+        authentication_classes = [ByHeader]
+
+    assert document(_List)["paths"] == document(_Plain)["paths"]
+    assert SEEN == [(None, None), (None, None)]

@@ -15,6 +15,7 @@ from rest_framework.request import Request
 
 from django_spec_rest.service_specs.drf_not_permitted import DRFNotPermitted
 from django_spec_rest.service_specs.request_principal import request_principal
+from django_spec_rest.service_specs.translate_dispatch_errors import translate_dispatch_errors
 from django_spec_rest.types.discriminated_action import DiscriminatedAction
 from django_spec_rest.views.utils import _served_spec
 
@@ -134,7 +135,9 @@ class PrincipalMixin:
             "inside the hook, and run no spec there."
         )
         try:
-            seat.principal = request_principal(seat.request, self.get_principal(seat.request))
+            with translate_dispatch_errors():
+                answered = self.get_principal(seat.request)
+                seat.principal = request_principal(seat.request, answered)
         except Http404:
             seat.refusal = exceptions.NotFound()
             raise
