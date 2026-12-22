@@ -8,7 +8,7 @@ class InvoicesConfig(AppConfig):
     name = "invoices"
 
     def ready(self) -> None:
-        # Once the app registry is loaded, and before the URLconf imports the views.
-        from django_spec_rest.openapi import enable_openapi  # noqa: PLC0415 - needs the registry
+        # REST_FRAMEWORK's classes load with this import and may import models: not at the top.
+        from django_spec_rest.openapi import enable_openapi  # noqa: PLC0415 - loads DRF's views
 
         enable_openapi()

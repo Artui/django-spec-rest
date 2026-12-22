@@ -38,11 +38,11 @@ repos:
       # here is a consumer's import shown in a docstring.
       - id: import-from-the-defining-module
         name: "inside the package, import a name from the module that defines it"
-        entry: '^(from\s+django_spec_rest(\.(?!(settings|version)\b)\w+)?\s+import|import\s+django_spec_rest\b)'
+        entry: '^(from\s+django_spec_rest(\.(views\.(mutation|query)|viewsets\.decorators|(?!(settings|version)\b)\w+))?\s+import|import\s+django_spec_rest\b)'
         language: pygrep
         files: '^django_spec_rest/.*\.py$'
-        # The root re-exports what its subpackages export.
-        exclude: '^django_spec_rest/__init__\.py$'
+        # The root, views/ and viewsets/ re-export what their subpackages export.
+        exclude: '^django_spec_rest/((views|viewsets)/)?__init__\.py$'
 
       - id: forbid-no-cover
         name: "no '# pragma: no cover': restructure the branch that cannot be reached"

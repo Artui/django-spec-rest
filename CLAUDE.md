@@ -38,6 +38,7 @@ Style, layering, comment length and the like are checks, in `pyproject.toml` and
 - A name exported at the root is in the root's `__all__` and in `_SURFACE` in
   `tests/test_dispatch_surface.py`. A project imports the kernel's names from the kernel:
   `JsonSchemaRegistry` is the exception, since earlier releases exported it.
+- A new public symbol gets a line in `CHANGELOG.md` under `[Unreleased]`.
 - `service_specs/` exports nothing from its `__init__`: its names are imported from their own
   modules. `dispatch/` has no public name.
 - The four package modules exempt from `one-export` are debt, not a pattern to copy.
@@ -89,8 +90,8 @@ Style, layering, comment length and the like are checks, in `pyproject.toml` and
 
 ## Types
 
-- `Any` only where DRF's or Django's own type is `Any`; a dataclass rather than a
-  `dict[str, Any]`.
+- `Any` is allowed at the DRF and Django integration boundaries; avoid it inside the package.
+- A dataclass rather than a `dict[str, Any]`.
 
 ## Releases
 
