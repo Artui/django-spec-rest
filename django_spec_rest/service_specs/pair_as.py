@@ -21,7 +21,7 @@ def pair_as(principal: Any, request: Any, view: Any) -> tuple[Any, Any]:
     if seen is carried:
         return asked, view
     clone = copy.copy(view)
-    object.__setattr__(clone, "request", seen)  # A stand-in view is a frozen dataclass.
+    object.__setattr__(clone, "request", seen)
     return asked, clone
 
 
