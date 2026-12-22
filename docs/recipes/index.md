@@ -13,6 +13,9 @@ shared by several transports) is the
   service, on the spec and on the view, and which outranks which.
 - **[DRF permission classes](permissions.md)**: `DRFPermissionCheck` on a spec,
   over HTTP and off it.
+- **[Impersonation](impersonation.md)**: `get_principal`, the hook answering whom a
+  request runs as, for a support agent logged in as a customer or an agent
+  acting for a person.
 - **[Filter a selector with `filter_set`](selector-filtering.md)**: a
   `django-filter` `FilterSet` read off the query string.
 - **[Serializer context](serializer-context.md)**: one context dict per

@@ -17,6 +17,7 @@ from django_service_specs.schema.fragment_keywords import fragment_keywords
 from django_service_specs.schema.registered_fragment import (
     registered_fragment as kernel_registered_fragment,
 )
+from django_service_specs.types.impersonating import Impersonating
 from django_service_specs.types.unset import UNSET
 from rest_framework import ISO_8601, relations, serializers
 from rest_framework.settings import api_settings
@@ -149,6 +150,11 @@ context, and ``adispatch``'s thread hops run in a copy of it, which
 def edge_call_state() -> EdgeCallState:
     """The state of the edge call in progress, or an empty one outside any call."""
     return EDGE_CALL.get() or EdgeCallState()
+
+
+def seen_as(principal: Any) -> Any:
+    """Whom a call's callables see as its ``user``: an impersonation's subject, else as handed."""
+    return principal.subject if isinstance(principal, Impersonating) else principal
 
 
 def call_base_context(*, view: Any, request: Any) -> dict[str, Any]:

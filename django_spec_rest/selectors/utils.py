@@ -11,6 +11,7 @@ from django_service_specs.authorization.permission_check import PermissionCheck
 from django_service_specs.dispatch.dispatch_result import DispatchResult
 from django_service_specs.dispatch.present import present
 from django_service_specs.specs.selector_spec import SelectorSpec as KernelSelectorSpec
+from django_service_specs.types.unset import UNSET
 from rest_framework.exceptions import NotFound
 from rest_framework.request import Request
 from rest_framework.settings import api_settings
@@ -26,18 +27,23 @@ from django_spec_rest.views.utils import (
 )
 
 
-def dispatch_selector_for_spec(view: Any, spec: KernelSelectorSpec) -> Any:
+def dispatch_selector_for_spec(
+    view: Any, spec: KernelSelectorSpec, *, principal: Any = UNSET
+) -> Any:
     """The value a kernel selector spec answers for a DRF view's request."""
-    return dispatch_kernel_selector(view, spec).value
+    return dispatch_kernel_selector(view, spec, principal=principal).value
 
 
-def dispatch_kernel_selector(view: Any, spec: KernelSpec) -> DispatchResult:
+def dispatch_kernel_selector(
+    view: Any, spec: KernelSpec, *, principal: Any = UNSET
+) -> DispatchResult:
     """Run a kernel ``spec`` for a selector view's request, the result whole."""
     call_context = view_call_context(view, view.request)
     found = dispatch_kernel_spec(
         _viewed(spec),
         view=view,
         request=view.request,
+        principal=principal,
         call_context=call_context,
         query=kernel_query(view, cast(KernelSelectorSpec, spec), view.request, call_context),
         pool_seeds=view_pool_seeds(view),

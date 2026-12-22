@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
+from django.core.exceptions import ImproperlyConfigured
 from django_service_specs import SelectorKind, SelectorSpec, ServiceSpec, Unrestricted
 from django_service_specs.dispatch.adispatch import adispatch
 from django_service_specs.dispatch.apresent import apresent
@@ -144,33 +145,21 @@ def test_the_input_callable_declares_request_view_and_user() -> None:
     assert received["request"].user is principal
 
 
-@pytest.mark.django_db
-def test_an_argument_never_stands_in_for_the_request_the_callable_declares() -> None:
-    """An argument is the lowest layer of the callable's pool, beneath the call's own request."""
-    seen: list[dict[str, Any]] = []
-    received: dict[str, Any] = {}
+def test_a_field_named_for_the_request_the_callable_declares_is_refused() -> None:
+    """The callable's ``request`` is the call's own, so no argument may carry the name."""
 
     class _WithRequest(serializers.Serializer):
         title = serializers.CharField()
         request = serializers.CharField()
 
-        def validate(self, attrs: Any) -> Any:
-            seen.append(dict(self.context))
-            return attrs
-
-    def provider(request: Any, title: str) -> dict[str, Any]:
-        received.update(request=request, title=title)
-        return {}
-
     spec = ServiceSpec(
         service=_create,
         permissions=_OPEN,
-        validator=SerializerValidator(_WithRequest, serializer_context=provider),
+        validator=SerializerValidator(_WithRequest, serializer_context=lambda request: {}),
     )
 
-    dispatch(spec, principal=None, arguments={"title": "hi", "request": "mallory"})
-
-    assert received == {"request": seen[0]["request"], "title": "hi"}
+    with pytest.raises(ImproperlyConfigured, match=r"\['request'\], which dispatch"):
+        dispatch(spec, principal=None, arguments={"title": "hi", "request": "mallory"})
 
 
 @pytest.mark.django_db

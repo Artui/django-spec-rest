@@ -11,9 +11,34 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+## [0.22.0] — 2026-12-22
+
+### Added
+
+- **`get_principal(request)`, on every view, viewset and per-action mixin**, answers whom a request runs as: `request.user` unless a subclass or `as_view(get_principal=...)` says otherwise. It may answer a user, the kernel's `ActingFor`, or its `Impersonating`, a support agent logged in as a customer. Once the project's policy (`SERVICE_SPECS_IMPERSONATION_POLICY`) allows it, an impersonation's subject is `request.user` for `initial()`, `permission_classes`, the throttles, `get_queryset()`, the spec and Django's own request; the other two leave `request.user` alone. With no policy set every impersonation is refused. A refusal by the policy is answered as DRF's `permission_denied` answers: a caller nobody authenticated is asked to sign in (401), anyone else gets 403. A mixin defining the hook goes before this package's view; `as_view()` refuses one listed after it. The hook is sync, asked once per request, and may refuse with `NotPermitted`, `PrincipalUnavailable` or any exception DRF answers. A view that does not override it is unchanged.
+- **`handed_principal(request)`**, what the hook answered, for a second call of the view's own.
+- **A spec setting `allow_impersonation=False` refuses an impersonated request before the view's `permission_classes` are asked**, is left out of OPTIONS `actions`, and has no form on the browsable API.
+- **`impersonator` reaches a serializer's context provider** that names it, on the Validator and on the presenter: the actor, or `None`.
+- **`build_offline_context` takes both principals.** An `Impersonating` seats its subject as `request.user` once the policy allows it, raising `NotPermitted` otherwise; an `ActingFor` is `request.user` whole.
+
+### Changed
+
+- **The floor on django-service-specs is 0.50.0** (was 0.48.0).
+- **Breaking: a `SerializerValidator` field named `request` or `view` is refused** with `ImproperlyConfigured` by `as_view()`, where the caller's value was validated into `data`. To migrate, rename the field and the key callers send. A field of a `many` spec's row keeps either name.
+- **Breaking: `impersonator` is a reserved name.** A parameter, a filter or a serializer field of that name is refused with `ImproperlyConfigured`, a seed with `ValueError` where the `PoolSeeds` is built, and a key of that name from `get_service_kwargs` or a `kwargs` provider when the request reaches the spec. To migrate, rename it. A callable declaring `impersonator` with a default is now handed the actor or `None`, never its default.
+- **Breaking: a method a project already named `get_principal` on a view or viewset of this package becomes the hook.** It is called with the request on every request, and `as_view()` refuses an `async def` one, or one in a class listed after the view. On a viewset of DRF's alone it is refused with `ImproperlyConfigured` when `@service_action` or `@selector_action` serves a spec there, and is otherwise left alone. To migrate, rename the method, and `handed_principal` likewise.
+
 ### Removed
 
 - **Python 3.10.** `requires-python` is `>=3.11`; Python 3.10 reached its end of life in October 2026. 0.21.0 is the last release that supports it, and pip keeps an install on 3.10 there. No supported Django version is dropped.
+
+### Fixed
+
+- **`DRFPermissionCheck` judges the person it is asked about.** Over a DRF request the call carries, each class read that request's own user for every link of an `ActingFor`, so a chain holding someone the class refuses was admitted. Each link is now `request.user` and `view.request.user` for its own question, on copies; the live request, its Django request and the view keep theirs, and the body is still read once. A class whose reading of `request.auth` authenticates somebody else over that user never admits the call.
+
+### Documentation
+
+- **[Impersonation](https://artui.github.io/django-spec-rest/recipes/impersonation/)**: the policy, a host's own routes for starting and stopping, the hook, what `request.user` is before DRF's request, chains and `permission_classes`, throttles and `request.auth`.
 
 ## [0.21.0] — 2026-12-18
 
@@ -1297,7 +1322,8 @@ lists each with what a project rewrites.
 - **The package is no longer a Django app.** It has no models, migrations,
   templates, static files or URLs, so it needs no `INSTALLED_APPS` entry.
 
-[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/Artui/django-spec-rest/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/Artui/django-spec-rest/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/Artui/django-spec-rest/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/Artui/django-spec-rest/compare/v0.18.0...v0.19.0

@@ -44,6 +44,7 @@ from django_spec_rest.openapi import (
 from django_spec_rest.service_specs.drf_permission_check import DRFPermissionCheck
 from django_spec_rest.service_specs.serializer_presenter import SerializerPresenter
 from django_spec_rest.service_specs.serializer_validator import SerializerValidator
+from invoices.impersonation import ActsAsHeader
 from invoices.models import Invoice
 from invoices.selectors import (
     InvoiceFilter,
@@ -398,6 +399,35 @@ class SummaryInvoiceListView(SelectorListView):
     """``GET /invoice-summaries/``: rows presented by a presenter that is no serializer."""
 
     spec = SUMMARY_SPEC
+
+
+def _my_invoices(*, user: Any) -> Any:
+    return Invoice.objects.filter(customer=user.username)
+
+
+def _order_invoice(*, data: dict[str, Any], user: Any) -> Invoice:
+    return Invoice.objects.create(**{**data, "customer": user.username})
+
+
+class MyInvoiceViewSet(ActsAsHeader, ServiceViewSet):
+    """``/my-invoices/``: the caller's own, or the customer's a member of staff acts as."""
+
+    authentication_classes = [BasicAuthentication]
+    action_specs = {
+        "list": SelectorSpec(
+            kind=SelectorKind.LIST,
+            selector=_my_invoices,
+            permissions=(DRFPermissionCheck([IsAuthenticated]),),
+            presenter=PRESENTER,
+        ),
+        "create": ServiceSpec(
+            service=_order_invoice,
+            permissions=(DRFPermissionCheck([IsAuthenticated]),),
+            validator=SerializerValidator(InvoiceInput),
+            presenter=PRESENTER,
+            allow_impersonation=False,
+        ),
+    }
 
 
 class StaffInvoiceListView(SelectorListView):

@@ -773,3 +773,57 @@ class ANullForADataclassFileTests(APITestCase):
 
     def test_a_key_left_out_keeps_the_file(self) -> None:
         self.assertTrue(self._put({}).receipt.name.startswith("receipts/receipt"))
+
+
+class ImpersonationTests(APITestCase):
+    """``/my-invoices/`` for a member of staff acting as a customer."""
+
+    def setUp(self) -> None:
+        User.objects.create_user("clerk", password="s3cret", is_staff=True)
+        User.objects.create_user("ana", password="s3cret")
+        _invoice(customer="ana")
+        _invoice(customer="bob")
+
+    def _as(self, username: str, **headers: str) -> None:
+        self.client.credentials(HTTP_AUTHORIZATION=_basic(username, "s3cret"), **headers)
+
+    def test_staff_see_the_customer_s_rows(self) -> None:
+        self._as("clerk", HTTP_X_ACT_AS="ana")
+
+        response = self.client.get("/my-invoices/")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual([row["customer"] for row in response.data], ["ana"])
+
+    def test_the_policy_refuses_a_customer_who_tries(self) -> None:
+        User.objects.create_user("bob", password="s3cret")
+        self._as("ana", HTTP_X_ACT_AS="bob")
+
+        self.assertEqual(self.client.get("/my-invoices/").status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_an_unknown_customer_is_refused_as_a_known_one_is(self) -> None:
+        User.objects.create_user("bob", password="s3cret")
+        User.objects.create_user("gone", password="s3cret", is_active=False)
+        for headers in ({"HTTP_AUTHORIZATION": _basic("ana", "s3cret")}, {}):
+            answers = []
+            for name in ("bob", "gone", "nobody-by-that-name"):
+                self.client.credentials(HTTP_X_ACT_AS=name, **headers)
+                response = self.client.get("/my-invoices/")
+                answers.append((response.status_code, response.data))
+
+            self.assertEqual(answers, [answers[0]] * 3)
+            self.assertIn(answers[0][0], (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN))
+
+    def test_a_spec_that_opts_out_is_the_customer_s_alone(self) -> None:
+        body = {"customer": "ana", "amount_cents": 100}
+        self._as("clerk", HTTP_X_ACT_AS="ana")
+
+        refused = self.client.post("/my-invoices/", body)
+        described = self.client.options("/my-invoices/")
+
+        self.assertEqual(refused.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertNotIn("POST", described.data.get("actions", {}))
+        self._as("ana")
+        self.assertEqual(
+            self.client.post("/my-invoices/", body).status_code, status.HTTP_201_CREATED
+        )

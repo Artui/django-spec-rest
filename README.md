@@ -30,6 +30,8 @@ input (`SerializerValidator`), a serializer renders the result
   as DRF's answer with DRF's status.
 - **DRF's seats**: serializers for input and output, permission classes for
   authorization, with one serializer context per request.
+- **Impersonation**: one hook, `get_principal`, runs a request as another user,
+  once the project's policy allows it, with the real one on record.
 - **OPTIONS and OpenAPI read off the spec**: the opt-in `drf-spectacular`
   integration describes each route's request and response.
 

@@ -400,7 +400,7 @@ class _ActionSpecsMixin(_ServesRaisedSchema):
         _validate_lookup_captures(mounted, actions, initkwargs)
         validate_link_routes(mounted)
         warn_unscoped_get_queryset(mounted)
-        return super().as_view(*args, **initkwargs)  # ty: ignore[missing-attribute]
+        return super().as_view(*args, **initkwargs)
 
     def options(self, request: Any, *args: Any, **kwargs: Any) -> Any:
         """Answer OPTIONS from the kernel specs the route serves, or as DRF does."""

@@ -17,6 +17,7 @@ from rest_framework.request import Request, clone_request
 from rest_framework.response import Response
 
 from django_spec_rest.dispatch.kernel_edge import UNKNOWN_ARGUMENTS, judge_without_arguments
+from django_spec_rest.service_specs.request_principal import request_principal
 from django_spec_rest.types.discriminated_action import DiscriminatedAction
 from django_spec_rest.views.utils import view_call_context, view_pool_seeds
 
@@ -127,7 +128,7 @@ def _grants(
         view.check_permissions(view.request)
         judge_without_arguments(
             spec,
-            principal=request.user,
+            principal=request_principal(request, view=view),
             call_context=call_context,
             pool_seeds=view_pool_seeds(view),
         )

@@ -25,6 +25,8 @@ from django_spec_rest.dispatch.kernel_edge import (
     judge_without_arguments,
 )
 from django_spec_rest.service_specs.kernel_spec_variant import kernel_spec_variant
+from django_spec_rest.service_specs.request_principal import request_principal
+from django_spec_rest.service_specs.utils import seen_as
 from django_spec_rest.types.discriminated_action import DiscriminatedAction
 from django_spec_rest.types.view_hooks import ViewHooks
 from django_spec_rest.views.mutation.apply_response_finalizer import (
@@ -34,6 +36,7 @@ from django_spec_rest.views.mutation.map_service_error import (
     _AdditionalInputAPIException,
 )
 from django_spec_rest.views.mutation.resolve_success_status import resolve_success_status
+from django_spec_rest.views.principal_mixin import PrincipalMixin
 from django_spec_rest.views.utils import (
     _NegotiatesAFile,
     action_answer,
@@ -69,16 +72,19 @@ def dispatch_mutation_for_spec(
     render_instance_on_none: bool,
     partial: bool = False,
     variant: str | None = None,
+    principal: Any = UNSET,
 ) -> HttpResponseBase:
     """One ``ServiceSpec`` call over HTTP: the kernel's ``dispatch``, then DRF's response."""
+    principal = request_principal(request, principal, view=view)
     resolved: Any = None if instance is UNSET else instance
     result = dispatch_kernel_spec(
         kernel_spec_variant(spec, partial=True if partial else None),
         view=view,
         request=request,
+        principal=principal,
         call_context=view_call_context(view, request),
         target=UNSET if instance is None else instance,
-        view_hooks=_view_hooks(view, request, spec, instance=resolved),
+        view_hooks=_view_hooks(view, request, spec, principal=principal, instance=resolved),
         on_target=lambda found: _object_permissions(view, request, found),
         pool_seeds=view_pool_seeds(view),
     )
@@ -120,7 +126,7 @@ def dispatch_mutation_for_spec(
 
 
 def _view_hooks(
-    view: Any, request: Request, spec: KernelServiceSpec, *, instance: Any
+    view: Any, request: Request, spec: KernelServiceSpec, *, principal: Any, instance: Any
 ) -> ViewHooks:
     """The view's hook chains for this call; a failed body read is judged where a hook made it."""
     try:
@@ -130,7 +136,7 @@ def _view_hooks(
             refused.spec = spec
             judge_without_arguments(
                 spec,
-                principal=request.user,
+                principal=principal,
                 call_context=view_call_context(view, request),
                 pool_seeds=view_pool_seeds(view),
             )
@@ -145,10 +151,12 @@ def dispatch_discriminated_action(
     default_status: int,
     render_instance_on_none: bool,
     partial: bool = False,
+    principal: Any = UNSET,
 ) -> HttpResponseBase:
     """Serve a ``DiscriminatedAction`` request: refuse, choose, then run the chosen variant."""
-    _refuse_a_caller_every_variant_refuses(view, request, action)
-    key = _chosen_key(view, request, action)
+    principal = request_principal(request, principal, view=view)
+    _refuse_a_caller_every_variant_refuses(view, request, action, principal)
+    key = _chosen_key(view, request, action, principal)
     chosen = action.specs[key]
     return dispatch_mutation_for_spec(
         view,
@@ -159,11 +167,12 @@ def dispatch_discriminated_action(
         render_instance_on_none=render_instance_on_none,
         partial=partial,
         variant=key,
+        principal=principal,
     )
 
 
 def _refuse_a_caller_every_variant_refuses(
-    view: Any, request: Request, action: DiscriminatedAction
+    view: Any, request: Request, action: DiscriminatedAction, principal: Any
 ) -> None:
     """Raise the first variant's denial where every variant refuses the caller, the body unread."""
     call_context = view_call_context(view, request)
@@ -172,7 +181,7 @@ def _refuse_a_caller_every_variant_refuses(
         try:
             judge_without_arguments(
                 spec,
-                principal=request.user,
+                principal=principal,
                 call_context=call_context,
                 pool_seeds=view_pool_seeds(view),
             )
@@ -185,7 +194,7 @@ def _refuse_a_caller_every_variant_refuses(
             raise denial
 
 
-def _chosen_key(view: Any, request: Request, action: DiscriminatedAction) -> str:
+def _chosen_key(view: Any, request: Request, action: DiscriminatedAction, principal: Any) -> str:
     """The key ``action``'s discriminator answers for this request, one of its ``specs``."""
     discriminator = action.discriminator
     with answering_refusals(request):
@@ -195,7 +204,7 @@ def _chosen_key(view: Any, request: Request, action: DiscriminatedAction) -> str
                 {
                     "request": request,
                     "data": request.data,
-                    "user": request.user,
+                    "user": seen_as(principal),
                     "view": view,
                     "call_context": view_call_context(view, request),
                 },
@@ -264,7 +273,7 @@ def restore_raised_schema(exc: Exception, response: Response) -> Response:
     return response
 
 
-class _ServesRaisedSchema(_NegotiatesAFile):
+class _ServesRaisedSchema(_NegotiatesAFile, PrincipalMixin):
     """Runs ``restore_raised_schema`` over every response ``handle_exception`` builds.
 
     Only where it precedes DRF's view in the bases: ``APIView``'s own answers first otherwise."""

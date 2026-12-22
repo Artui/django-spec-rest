@@ -40,7 +40,8 @@ and a spec that never reads the view is not stopped.
 as on the view `DRFPermissionCheck` builds itself; `action="..."` overrides it
 for every call. The view's `request` is a DRF `Request` over the call's
 request, so headers and the session read as on HTTP, and its `user` is the
-principal.
+principal: the subject of an impersonation, the whole chain of an `ActingFor`,
+whose links `DRFPermissionCheck` still asks one at a time.
 
 `offline_view` refuses an async `kwargs`, and one requiring any other name,
 when it is built: a seed resolver sees no other seed, so nothing could fill it.
