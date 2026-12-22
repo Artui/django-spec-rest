@@ -46,7 +46,8 @@ view's own `permission_classes` judge the authenticated person alone; see
 
 A class that reads the raw `request.body` for a person who is not `request.user`
 may get Django's `RawPostDataException`: a 500, never an admission. Read
-`request.data`, or put that class on the view.
+`request.data` instead. On the view's own `permission_classes` the class works,
+but judges only the authenticated person, not the other links of a chain.
 
 Each refusal is the kernel's `NotPermitted` as well, so a caller of the
 kernel's `dispatch` catches it by the kernel's class. A class answering

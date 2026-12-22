@@ -133,7 +133,7 @@ class DRFPermissionCheck(PermissionCheck):
         for permission in self._permissions():
             with translate_drf_refusals():
                 admitted = permission.has_permission(request, view)
-            if not admitted:
+            if not admitted or request.user != principal:
                 self._deny(permission, request, spec, "caller")
         return True
 
@@ -155,7 +155,7 @@ class DRFPermissionCheck(PermissionCheck):
         for permission in self._permissions():
             with translate_drf_refusals():
                 admitted = permission.has_object_permission(request, view, target)
-            if not admitted:
+            if not admitted or request.user != principal:
                 self._deny(permission, request, spec, "target")
         return True
 

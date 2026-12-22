@@ -243,6 +243,30 @@ class TestAViewThatPutsTheUserThereItself:
         live = response.renderer_context["request"]
         assert name_of(live.user) == name_of(live._request.user) == "agent"
 
+    @pytest.mark.parametrize("stage", ["has_permission", "has_object_permission"])
+    def test_a_class_that_authenticates_another_person_never_admits_the_caller(
+        self, row: Author, stage: str
+    ) -> None:
+        """No hook: reading ``auth`` puts the header's staff over the user the view set."""
+
+        def staff_behind_auth(self: Any, request: Any, view: Any, *target: Any) -> bool:
+            _ = request.auth
+            return bool(request.user.is_staff)
+
+        class _Sets(ServiceUpdateView):
+            authentication_classes = [ByHeader]
+            permission_classes = []
+            queryset = Author.objects.all()
+            spec = _change(type("_Reads", (BasePermission,), {stage: staff_behind_auth}))
+
+            def perform_authentication(self, request: Any) -> None:
+                request.user = User.objects.get(username="customer")
+
+        response = call(_Sets.as_view(), "put", {}, {"X-User": "agent"}, pk=row.pk)
+
+        assert response.status_code == 403, response.data
+        assert ("ran", None, None) not in ASKED
+
 
 class TestACarriedRequest:
     """Dispatch handed the live pair of a request whose user passes, as any transport may."""

@@ -19,7 +19,7 @@ class ActsAsHeader:
         # Anonymous is not looked up: the policy's 401 would tell a real username from none.
         if username is None or not request.user.is_authenticated:
             return request.user
-        subject = get_user_model().objects.filter(username=username).first()
+        subject = get_user_model().objects.filter(username=username, is_active=True).first()
         if subject is None:
             raise NotPermitted()
         return Impersonating(actor=request.user, subject=subject)

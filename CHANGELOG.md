@@ -32,7 +32,7 @@ carries; releases up to 0.62.0 are in
 
 ### Fixed
 
-- **`DRFPermissionCheck` judges the person it is asked about.** Over a DRF request the call carries, each class read that request's own user for every link of an `ActingFor`, so a chain holding someone the class refuses was admitted. Each link is now `request.user` and `view.request.user` for its own question, on copies; the live request, its Django request and the view keep theirs, and the body is still read once.
+- **`DRFPermissionCheck` judges the person it is asked about.** Over a DRF request the call carries, each class read that request's own user for every link of an `ActingFor`, so a chain holding someone the class refuses was admitted. Each link is now `request.user` and `view.request.user` for its own question, on copies; the live request, its Django request and the view keep theirs, and the body is still read once. A class whose reading of `request.auth` authenticates somebody else over that user never admits the call.
 
 ### Documentation
 
