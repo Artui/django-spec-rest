@@ -176,10 +176,11 @@ def test_every_allowed_drf_import_still_exists() -> None:
 # supposed to concentrate.
 ALLOWED_EDGE_DRF_IMPORTS: dict[str, frozenset[str]] = {
     "service_specs/build_offline_context.py": frozenset({"rest_framework.request"}),
-    # Tells a DRF ``Request`` from Django's, to copy the one a permission class is asked with.
-    "service_specs/pair_as.py": frozenset({"rest_framework.request"}),
-    # A DRF permission class is the guard the kernel's PermissionCheck wraps.
-    "service_specs/drf_permission_check.py": frozenset({"rest_framework.permissions"}),
+    # A DRF permission class is the guard the kernel's PermissionCheck wraps, and the
+    # ``Request`` it is asked with is copied where another link of a chain is asked about.
+    "service_specs/drf_permission_check.py": frozenset(
+        {"rest_framework.permissions", "rest_framework.request"}
+    ),
     # The dual-base exceptions: each is the kernel's refusal and DRF's, so a view
     # that catches DRF's still catches it.
     "service_specs/drf_not_authenticated.py": frozenset({"rest_framework.exceptions"}),

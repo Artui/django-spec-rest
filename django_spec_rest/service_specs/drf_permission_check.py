@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -8,15 +9,17 @@ from django.http import HttpRequest
 from django_service_specs.authorization.permission_check import PermissionCheck
 from django_service_specs.types.denial_stage import DenialStage
 from rest_framework.permissions import BasePermission
+from rest_framework.request import Request
 
 from django_spec_rest.service_specs.build_offline_context import build_offline_context
+from django_spec_rest.service_specs.copy_request import copy_request
 from django_spec_rest.service_specs.drf_not_authenticated import DRFNotAuthenticated
 from django_spec_rest.service_specs.drf_permission_check_denied import DRFPermissionCheckDenied
 from django_spec_rest.service_specs.drf_permission_check_not_authenticated import (
     DRFPermissionCheckNotAuthenticated,
 )
-from django_spec_rest.service_specs.pair_as import pair_as
 from django_spec_rest.service_specs.permission_denied import permission_denied
+from django_spec_rest.service_specs.put_user import put_user
 from django_spec_rest.service_specs.translate_drf_refusals import translate_drf_refusals
 from django_spec_rest.service_specs.utils import carried, offline_action
 from django_spec_rest.types.offline_context import OfflineContext
@@ -126,10 +129,7 @@ class DRFPermissionCheck(PermissionCheck):
         view: Any = None,
     ) -> bool:
         """Whether every ``has_permission`` admits ``principal``, raising on the first refusal."""
-        with translate_drf_refusals():
-            request, view = self._pair(
-                principal, arguments, call_context, request=request, view=view
-            )
+        request, view = self._pair(principal, arguments, call_context, request=request, view=view)
         for permission in self._permissions():
             with translate_drf_refusals():
                 admitted = permission.has_permission(request, view)
@@ -151,10 +151,7 @@ class DRFPermissionCheck(PermissionCheck):
         """Whether every ``has_object_permission`` admits ``principal`` to the ``target``."""
         if not isinstance(target, Model):
             return True
-        with translate_drf_refusals():
-            request, view = self._pair(
-                principal, arguments, call_context, request=request, view=view
-            )
+        request, view = self._pair(principal, arguments, call_context, request=request, view=view)
         for permission in self._permissions():
             with translate_drf_refusals():
                 admitted = permission.has_object_permission(request, view, target)
@@ -207,7 +204,8 @@ class DRFPermissionCheck(PermissionCheck):
             )
             request = offline.request if plain is not None or request is None else request
             view = offline.view if view is None else view
-        return pair_as(principal, request, view)
+        with translate_drf_refusals():
+            return _asked_by(principal, request, view)
 
     def _context(
         self,
@@ -223,3 +221,52 @@ class DRFPermissionCheck(PermissionCheck):
         return build_offline_context(
             principal, action=action, http_request=http_request, kwargs=kwargs, query_params={}
         )
+
+
+def _asked_by(principal: Any, request: Any, view: Any) -> tuple[Any, Any]:
+    """``request`` and ``view`` as ``principal`` made the call: copies, where it did not."""
+    asked = _request_as(principal, request)
+    carried = getattr(view, "request", None)
+    if carried is None:
+        return asked, view
+    seen = asked if carried is request else _request_as(principal, carried)
+    if seen is carried:
+        return asked, view
+    clone = copy.copy(view)
+    object.__setattr__(clone, "request", seen)
+    return asked, clone
+
+
+def _request_as(principal: Any, request: Any) -> Any:
+    """``request`` where its user is ``principal``, else a copy whose user is."""
+    if getattr(request, "user", None) == principal:
+        return request
+    if isinstance(request, HttpRequest):
+        clone: Any = _django_copy(request)
+    elif isinstance(request, Request):
+        clone = copy_request(request)
+        clone._request = _django_copy(request._request)
+        _read_through(clone, request, "data", ("_data", "_files", "_full_data"))
+    else:
+        clone = copy.copy(request)
+    put_user(clone, principal)
+    return clone
+
+
+def _django_copy(request: HttpRequest) -> Any:
+    """A copy that never drains the stream the live ``request`` has yet to read its body from."""
+    clone: Any = copy_request(request)
+    clone._read_started = True
+    _read_through(clone, request, "FILES", ("_post", "_files"))
+    return clone
+
+
+def _read_through(clone: Any, live: Any, name: str, kept: Sequence[str]) -> None:
+    """Have ``clone`` parse the body by reading ``live``'s ``name``, so it is read once."""
+
+    def load() -> None:
+        getattr(live, name)
+        vars(clone).update({key: vars(live)[key] for key in kept})
+
+    loader = "_load_data_and_files" if name == "data" else "_load_post_and_files"
+    setattr(clone, loader, load)

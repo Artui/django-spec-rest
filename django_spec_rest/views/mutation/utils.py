@@ -26,7 +26,7 @@ from django_spec_rest.dispatch.kernel_edge import (
 )
 from django_spec_rest.service_specs.kernel_spec_variant import kernel_spec_variant
 from django_spec_rest.service_specs.request_principal import request_principal
-from django_spec_rest.service_specs.seen_as import seen_as
+from django_spec_rest.service_specs.utils import seen_as
 from django_spec_rest.types.discriminated_action import DiscriminatedAction
 from django_spec_rest.types.view_hooks import ViewHooks
 from django_spec_rest.views.mutation.apply_response_finalizer import (

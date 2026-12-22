@@ -42,7 +42,6 @@ from django_spec_rest.service_specs.recording_spec import KernelSpec, recording_
 from django_spec_rest.service_specs.register_drf_row_errors import register_drf_row_errors
 from django_spec_rest.service_specs.request_principal import request_principal
 from django_spec_rest.service_specs.seed_named_fields import seed_named_fields
-from django_spec_rest.service_specs.seen_as import seen_as
 from django_spec_rest.service_specs.serializer_validator import BOUND, SerializerValidator
 from django_spec_rest.service_specs.utils import (
     EDGE_CALL,
@@ -50,6 +49,7 @@ from django_spec_rest.service_specs.utils import (
     EdgeCallState,
     edge_call_state,
     read_form_spellings,
+    seen_as,
     serializer_context,
     without_route_echoes,
     write_form_value,
