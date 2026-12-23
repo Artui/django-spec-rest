@@ -27,7 +27,7 @@ from rest_framework.test import APIRequestFactory, force_authenticate
 from rest_framework.views import APIView
 
 from django_spec_rest import SelectorListView, SelectorRetrieveView, ServiceCreateView
-from django_spec_rest.dispatch import kernel_edge
+from django_spec_rest.dispatch import dispatch_kernel_spec as edge_module
 from django_spec_rest.service_specs.serializer_presenter import SerializerPresenter
 from django_spec_rest.service_specs.serializer_validator import SerializerValidator
 from django_spec_rest.views.mutation.utils import dispatch_mutation_for_spec
@@ -207,7 +207,7 @@ class TestNothingIsStripped:
     def test_a_key_no_field_declares_is_an_unknown_argument_under_reject(
         self, key: str, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", UnknownArguments.REJECT)
+        monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", UnknownArguments.REJECT)
         response = _post(_view(_CREATE), {"name": "Ada", key: "x"})
         assert response.status_code == 400
         assert key in response.data
@@ -219,7 +219,7 @@ class TestNothingIsStripped:
         self, key: str, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """The kernel drops it, never the edge: the edge still strips nothing."""
-        monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", UnknownArguments.IGNORE)
+        monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", UnknownArguments.IGNORE)
         response = _post(_view(_CREATE), {"name": "Ada", key: "x"})
         assert response.status_code == 201, response.data
         assert response.data == {"id": Author.objects.get().pk, "name": "Ada"}
@@ -654,7 +654,7 @@ class TestAListView:
     def test_an_undeclared_query_key_is_an_unknown_argument_under_reject(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", UnknownArguments.REJECT)
+        monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", UnknownArguments.REJECT)
         spec = SelectorSpec(
             kind=SelectorKind.LIST,
             selector=lambda: Post.objects.all(),

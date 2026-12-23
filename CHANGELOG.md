@@ -11,6 +11,10 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+### Changed
+
+- **The internal modules that held several functions are split, one to a module.** Nothing behaves differently, and every documented import is where it was. `django_spec_rest.views.spec_validation` is now a package, and `is_overridden` and the `validate_*` checks still import from it. Code that reached into the undocumented `dispatch.kernel_edge` or `dispatch.kernel_refusals` finds each function in the `dispatch` module named for it (`KERNEL_REFUSALS` in `answer_refusal`, `UNKNOWN_ARGUMENTS` in `dispatch_kernel_spec`), and `standalone_form_serializer_class` in `views.mutation.standalone_form_serializer_class`.
+
 ## [0.22.0] — 2026-12-22
 
 ### Added

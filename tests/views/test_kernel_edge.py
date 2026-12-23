@@ -24,11 +24,11 @@ from django_service_specs import SelectorSpec as KernelSelectorSpec
 from rest_framework import serializers
 from rest_framework.test import APIRequestFactory, force_authenticate
 
-from django_spec_rest.dispatch import kernel_edge
-from django_spec_rest.dispatch.kernel_edge import (
+from django_spec_rest.dispatch import dispatch_kernel_spec as edge_module
+from django_spec_rest.dispatch.dispatch_kernel_spec import (
     dispatch_kernel_spec,
 )
-from django_spec_rest.dispatch.kernel_refusals import KernelDispatchRefused
+from django_spec_rest.dispatch.kernel_dispatch_refused import KernelDispatchRefused
 from django_spec_rest.service_specs import recording_spec as recording_spec_module
 from django_spec_rest.service_specs.drf_invalid_arguments import DRFInvalidArguments
 from django_spec_rest.service_specs.recording_spec import recording_spec
@@ -48,7 +48,7 @@ _OPEN = (Unrestricted(),)
 
 def test_a_body_key_named_like_a_seed_is_dropped_unseen(monkeypatch: pytest.MonkeyPatch) -> None:
     """The server's ``user`` outranks the caller's silently, even where unknowns are refused."""
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", UnknownArguments.REJECT)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", UnknownArguments.REJECT)
 
     @dataclass
     class _Input:
@@ -371,7 +371,7 @@ def test_a_query_handed_over_is_read_in_place_of_the_request_s(
     monkeypatch: pytest.MonkeyPatch, policy: UnknownArguments
 ) -> None:
     """A selector spec reads the query string its caller hands."""
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", policy)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", policy)
     seen: list[str] = []
     dispatch_kernel_spec(
         _named_list(seen), query=QueryDict("name=handed"), **_listing("name=sent&page=2")
@@ -400,7 +400,7 @@ def test_with_no_query_handed_the_request_s_is_read(
     monkeypatch: pytest.MonkeyPatch, policy: UnknownArguments
 ) -> None:
     """Today's behaviour: the request's query string is the arguments."""
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", policy)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", policy)
     seen: list[str] = []
     parts = _listing("name=sent&page=2")
     if policy is UnknownArguments.REJECT:

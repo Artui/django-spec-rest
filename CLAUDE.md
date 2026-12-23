@@ -24,13 +24,16 @@ Style, layering, comment length and the like are checks, in `pyproject.toml` and
 
 - `service_specs/` is the adapter: it fills the kernel's seats from DRF, and translates the
   kernel's refusals into DRF's and back. `dispatch/` calls it, never the reverse.
-- `dispatch/kernel_edge.py` is the one place a request becomes the kernel's arguments, and
-  `dispatch/kernel_refusals.py` the one place a refusal becomes DRF's answer. A view does not
-  call the kernel's `dispatch` or build the arguments itself: a write goes through
-  `dispatch_mutation_for_spec` in `views/mutation/utils.py`, a read through
+- `dispatch/kernel_arguments.py` is the one place a request becomes the kernel's arguments,
+  `dispatch/dispatch_kernel_spec.py` the one place the kernel's `dispatch` is called with them,
+  and `KERNEL_REFUSALS` in `dispatch/answer_refusal.py` the one map from a refusal to DRF's
+  answer. A view does not call the kernel's `dispatch` or build the arguments itself: a write
+  goes through `dispatch_mutation_for_spec` in `views/mutation/utils.py`, a read through
   `dispatch_kernel_selector` in `selectors/utils.py`.
-- A spec is checked at `as_view()`, before any request: `views/spec_validation.py` holds the
-  checks, and `viewsets/utils.py` runs them over `action_specs` and the decorated actions.
+- A spec is checked at `as_view()`, before any request: `views/spec_validation/` holds the
+  checks, one to a module, and `viewsets/utils.py` runs them over `action_specs` and the
+  decorated actions. The public ones stay importable from the package, which
+  `tests/test_old_import_paths.py` holds.
 - `types/` holds the value shapes the rest share. When one needs a shape from elsewhere, move
   that shape into `types/` first.
 - `tests/test_import_boundaries.py` lists every module outside the transport packages that
@@ -41,7 +44,6 @@ Style, layering, comment length and the like are checks, in `pyproject.toml` and
 - A new public symbol gets a line in `CHANGELOG.md` under `[Unreleased]`.
 - `service_specs/` exports nothing from its `__init__`: its names are imported from their own
   modules. `dispatch/` has no public name.
-- The four package modules exempt from `one-export` are debt, not a pattern to copy.
 
 ## Names
 

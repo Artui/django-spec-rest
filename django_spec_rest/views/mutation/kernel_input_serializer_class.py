@@ -18,14 +18,6 @@ def kernel_input_serializer_class(spec: KernelServiceSpec) -> type[BaseSerialize
     return _unbound(Serializer)
 
 
-def standalone_form_serializer_class(view: Any) -> type[BaseSerializer[Any]] | None:
-    """The answer a standalone create or update view gives, or ``None`` to resolve as DRF does."""
-    spec = getattr(view, "spec", None)
-    if isinstance(spec, KernelServiceSpec) and getattr(view, "serializer_class", None) is None:
-        return kernel_input_serializer_class(spec)
-    return None
-
-
 @cache
 def _unbound(serializer_class: type[BaseSerializer[Any]]) -> type[BaseSerializer[Any]]:
     """``serializer_class``, dropping whatever instance it is constructed with."""

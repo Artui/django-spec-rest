@@ -38,7 +38,7 @@ repos:
       # here is a consumer's import shown in a docstring.
       - id: import-from-the-defining-module
         name: "inside the package, import a name from the module that defines it"
-        entry: '^(from\s+django_spec_rest(\.(views\.(mutation|query)|viewsets\.decorators|(?!(settings|version)\b)\w+))?\s+import|import\s+django_spec_rest\b)'
+        entry: '^(from\s+django_spec_rest(\.(views\.(mutation|query|spec_validation)|viewsets\.decorators|(?!(settings|version)\b)\w+))?\s+import|import\s+django_spec_rest\b)'
         language: pygrep
         files: '^django_spec_rest/.*\.py$'
         # The root, views/ and viewsets/ re-export what their subpackages export.
@@ -64,12 +64,6 @@ repos:
       - id: comment-budget
       - id: one-export
         args:
-          # Each holds several functions imported by this path. Splitting one moves most of
-          # its lines, so it is a change of its own.
-          - --exempt=django_spec_rest/dispatch/kernel_edge.py
-          - --exempt=django_spec_rest/dispatch/kernel_refusals.py
-          - --exempt=django_spec_rest/views/mutation/kernel_input_serializer_class.py
-          - --exempt=django_spec_rest/views/spec_validation.py
           # The codemod is temporary, and its five modules are each one pass of it.
           - --exempt=tools/drfs_codemod/__main__.py
           - --exempt=tools/drfs_codemod/follow.py

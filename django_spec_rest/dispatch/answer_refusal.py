@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import dataclasses
-from collections.abc import Callable, Generator
-from contextlib import contextmanager
+from collections.abc import Callable
 from typing import Any
 
 from django_service_specs.authorization.not_permitted import NotPermitted as KernelNotPermitted
@@ -16,31 +14,16 @@ from django_service_specs.parameters.invalid_arguments import (
 from django_service_specs.services.service_error import ServiceError
 from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.types.dispatch_error import DispatchError
-from rest_framework import status as drf_status
 from rest_framework.exceptions import APIException
 
+from django_spec_rest.dispatch.kernel_dispatch_refused import KernelDispatchRefused
+from django_spec_rest.dispatch.refused_call import RefusedCall
 from django_spec_rest.service_specs.drf_invalid_arguments import DRFInvalidArguments
 from django_spec_rest.service_specs.drf_not_permitted import DRFNotPermitted
 from django_spec_rest.service_specs.drf_principal_unavailable import DRFPrincipalUnavailable
 from django_spec_rest.service_specs.permission_denied import permission_denied
 from django_spec_rest.service_specs.translate_drf_refusals import TRANSLATED_FROM
 from django_spec_rest.views.mutation.map_service_error import map_service_error
-
-
-class KernelDispatchRefused(APIException):
-    """A bare ``DispatchError`` the kernel route refuses with: ``400``, ``{"detail": ...}``."""
-
-    status_code = drf_status.HTTP_400_BAD_REQUEST
-    default_detail = "The request was refused."
-    default_code = "invalid"
-
-
-@dataclasses.dataclass
-class RefusedCall:
-    """The call a refusal came out of: its request, and the spec the edge dispatched for it."""
-
-    request: Any = None
-    spec: Any = None
 
 
 def _alone(answer: Callable[[Any], APIException]) -> Callable[[Any, RefusedCall], APIException]:
@@ -113,22 +96,3 @@ def answer_refusal(
     """The DRF exception ``KERNEL_REFUSALS`` answers ``exc`` with: its first matching row."""
     answer = next(answer for refusal, answer in KERNEL_REFUSALS if isinstance(exc, refusal))
     return answer(exc, call if call is not None else RefusedCall())
-
-
-@contextmanager
-def answering_refusals(request: Any = None) -> Generator[RefusedCall]:
-    """Re-raise a kernel refusal inside the block as the DRF exception the map answers it with."""
-    call = RefusedCall(request)
-    try:
-        yield call
-    except (DispatchError, ServiceError) as exc:
-        answer = answer_refusal(exc, call)
-        if answer is exc:
-            raise
-        if answer is getattr(exc, TRANSLATED_FROM, None):
-            context = answer.__context__
-            try:
-                raise answer
-            finally:
-                answer.__context__ = context
-        raise answer from exc

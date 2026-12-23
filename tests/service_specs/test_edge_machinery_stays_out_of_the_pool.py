@@ -17,7 +17,7 @@ from rest_framework import serializers
 from rest_framework.test import APIRequestFactory
 
 from django_spec_rest import SelectorListView, SelectorRetrieveView, ServiceCreateView
-from django_spec_rest.dispatch.kernel_edge import dispatch_kernel_spec
+from django_spec_rest.dispatch.dispatch_kernel_spec import dispatch_kernel_spec
 from django_spec_rest.service_specs.serializer_presenter import SerializerPresenter
 from django_spec_rest.service_specs.serializer_validator import SerializerValidator
 from django_spec_rest.views.utils import view_call_context

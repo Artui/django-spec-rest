@@ -13,8 +13,8 @@ from rest_framework.response import Response
 
 from django_spec_rest.selectors.utils import dispatch_list_once, present_kernel_list
 from django_spec_rest.views.mutation.utils import _ServesRaisedSchema
-from django_spec_rest.views.spec_validation import (
-    validate_link_routes,
+from django_spec_rest.views.spec_validation.validate_link_routes import validate_link_routes
+from django_spec_rest.views.spec_validation.validate_selector_view_spec import (
     validate_selector_view_spec,
 )
 from django_spec_rest.views.utils import get_class_attr, mounted_view, view_pool_seeds

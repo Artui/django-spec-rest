@@ -47,7 +47,7 @@ from rest_framework.serializers import DurationField, Serializer
 from rest_framework.settings import api_settings
 from rest_framework.status import HTTP_204_NO_CONTENT
 
-from django_spec_rest.dispatch.kernel_edge import UNKNOWN_ARGUMENTS
+from django_spec_rest.dispatch.dispatch_kernel_spec import UNKNOWN_ARGUMENTS
 from django_spec_rest.openapi._caller_serializer_class import caller_serializer_class
 from django_spec_rest.openapi._documented_affordances import documented_affordances
 from django_spec_rest.openapi._field_rules import FieldRules

@@ -13,7 +13,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.test import APIRequestFactory
 
-from django_spec_rest.dispatch.kernel_edge import dispatch_kernel_spec
+from django_spec_rest.dispatch.dispatch_kernel_spec import dispatch_kernel_spec
 from django_spec_rest.service_specs.drf_invalid_arguments import DRFInvalidArguments
 from django_spec_rest.service_specs.serializer_validator import SerializerValidator
 from tests.views.test_kernel_edge import _parts

@@ -17,7 +17,7 @@ from rest_framework.permissions import BasePermission
 from rest_framework.test import APIClient
 
 from django_spec_rest import SelectorListView
-from django_spec_rest.dispatch import kernel_edge
+from django_spec_rest.dispatch import dispatch_kernel_spec as edge_module
 from django_spec_rest.service_specs.serializer_presenter import SerializerPresenter
 from tests.testapp.models import Author, Post
 
@@ -80,7 +80,7 @@ class TestTheRouteCaptureRule:
         authors: tuple[Author, Author],
         policy: UnknownArguments,
     ) -> None:
-        monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", policy)
+        monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", policy)
         response = APIClient().get(f"/authors/{authors[0].pk}/tags/news/posts/")
         assert response.status_code == 200, response.data
         # The declared capture and the call's seeds, never the undeclared one.

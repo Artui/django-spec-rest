@@ -34,7 +34,7 @@ ALLOWED_VIEWS_IMPORTS: dict[str, frozenset[str]] = {
     # The kernel route's refusal map answers every ``ServiceError`` with
     # ``map_service_error``, so the ``AdditionalInputRequired`` schema
     # ``restore_raised_schema`` recognises by class is restored.
-    "dispatch/kernel_refusals.py": frozenset({"django_spec_rest.views.mutation.map_service_error"}),
+    "dispatch/answer_refusal.py": frozenset({"django_spec_rest.views.mutation.map_service_error"}),
     # ``linked_affordances`` reverses each affordance's route, which only a DRF
     # request can, after the one ``present`` every read path shares.
     "selectors/utils.py": frozenset(
@@ -44,20 +44,22 @@ ALLOWED_VIEWS_IMPORTS: dict[str, frozenset[str]] = {
 
 # Modules outside the transport that import DRF, and which of its modules.
 ALLOWED_DRF_IMPORTS: dict[str, frozenset[str]] = {
-    # The DRF edge over the kernel's own ``dispatch``. ``request`` is for
-    # annotations alone: the ``Request`` whose body and query string it reads is
-    # handed in. ``exceptions`` for ``APIException``, which a check may raise to
-    # refuse, so judging on no arguments re-raises it rather than reading it as
-    # a check that cannot answer without them.
-    "dispatch/kernel_edge.py": frozenset({"rest_framework.exceptions", "rest_framework.request"}),
     # The kernel route's refusal map answers each kernel refusal as a DRF
-    # exception (``exceptions``), the bare ``DispatchError``'s under a ``400`` it
-    # declares (``status``).
-    "dispatch/kernel_refusals.py": frozenset(
-        {
-            "rest_framework.exceptions",
-            "rest_framework.status",
-        }
+    # exception (``exceptions``).
+    "dispatch/answer_refusal.py": frozenset({"rest_framework.exceptions"}),
+    # The DRF edge over the kernel's own ``dispatch``. ``request`` is for
+    # annotations alone: the ``Request`` whose body and query string these two
+    # read is handed in.
+    "dispatch/dispatch_kernel_spec.py": frozenset({"rest_framework.request"}),
+    "dispatch/kernel_arguments.py": frozenset({"rest_framework.request"}),
+    # ``exceptions`` for ``APIException``, which a check may raise to refuse, so
+    # judging on no arguments re-raises it rather than reading it as a check
+    # that cannot answer without them.
+    "dispatch/judge_without_arguments.py": frozenset({"rest_framework.exceptions"}),
+    # The bare ``DispatchError``'s answer: a DRF exception (``exceptions``) under
+    # the ``400`` it declares (``status``).
+    "dispatch/kernel_dispatch_refused.py": frozenset(
+        {"rest_framework.exceptions", "rest_framework.status"}
     ),
     "selectors/utils.py": frozenset(
         {
@@ -242,16 +244,28 @@ def test_every_allowed_adapter_drf_import_still_exists() -> None:
     )
 
 
-# Who may import the adapter. Only the DRF edge over the kernel's ``dispatch`` and its
-# refusal map; nothing else outside the transport has a reason to.
+# Who may import the adapter. The DRF edge over the kernel's ``dispatch`` and its refusal
+# map, and the kernel read for an annotation; nothing else outside the transport has a
+# reason to.
 ADAPTER_PREFIX = ("django_spec_rest.service_specs",)
 ALLOWED_ADAPTER_IMPORTERS = frozenset(
     {
-        # The kernel route: the seed-named fields it hands the body, the recording
-        # twin it dispatches, and the edge's per-call state.
-        "dispatch/kernel_edge.py",
+        # The kernel route: the recording twin it dispatches, the seed-named fields
+        # it pins, the request's principal and the edge's per-call state.
+        "dispatch/dispatch_kernel_spec.py",
+        # The arguments: the serializer whose body is held apart and its form
+        # spellings, the seed-named fields, and the edge's per-call state.
+        "dispatch/kernel_arguments.py",
+        # Its ``spec`` is annotated with the recording twin's ``KernelSpec``.
+        "dispatch/judge_without_arguments.py",
+        # The route's own context is in the edge's per-call state.
+        "dispatch/route_context.py",
         # The kernel route's refusal map: the dual-base twins it answers with.
-        "dispatch/kernel_refusals.py",
+        "dispatch/answer_refusal.py",
+        # Which refusals a DRF exception was translated from, to raise it as it was.
+        "dispatch/answering_refusals.py",
+        # A kernel read's ``spec`` is annotated with ``KernelSpec``.
+        "selectors/utils.py",
     }
 )
 

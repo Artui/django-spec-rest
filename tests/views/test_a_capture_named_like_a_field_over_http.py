@@ -9,7 +9,7 @@ from rest_framework import serializers
 from rest_framework.test import APIClient
 
 from django_spec_rest import ServiceCreateView, ServiceUpdateView
-from django_spec_rest.dispatch import kernel_edge
+from django_spec_rest.dispatch import dispatch_kernel_spec as edge_module
 from django_spec_rest.service_specs.serializer_validator import SerializerValidator
 from tests.testapp.models import Author
 
@@ -101,14 +101,14 @@ def row() -> Author:
 
 @pytest.fixture
 def edge(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-    real = kernel_edge.kernel_arguments
+    real = edge_module.kernel_arguments
     made: dict[str, Any] = {}
 
     def recording(*args: Any, **kwargs: Any) -> Any:
         made["arguments"], made["bound"] = result = real(*args, **kwargs)
         return result
 
-    monkeypatch.setattr(kernel_edge, "kernel_arguments", recording)
+    monkeypatch.setattr(edge_module, "kernel_arguments", recording)
     return made
 
 
