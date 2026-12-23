@@ -27,14 +27,17 @@ drfs had no counterpart of: it is off unless the project sets it, and it asks
 for a JSON body to be answered by the serializer alone (see `lenient_json_body`
 under *Bodies and arguments*).
 
+The two packages cannot be loaded into one process: importing the second raises
+`ImproperlyConfigured` from `register_row_error`. So a project moves in one
+change, not view by view.
+
 ## The import map
 
-The package root exports [32 names](reference/index.md#public-surface), none of
+The package root exports [these names](reference/index.md#public-surface), none of
 them the kernel's. A name drfs re-exported from the kernel is imported from
 `django_service_specs`. A dotted path held in a string, such as a `mock.patch`
 target, moves the same way. Search for them: one left behind fails only when it
-is resolved, and while drfs is still installed it resolves to drfs' module, so a
-patch succeeds and has no effect.
+is resolved.
 
 | drfs spelling | Becomes |
 | --- | --- |
@@ -76,7 +79,7 @@ drfs field maps onto one of its seats:
 | `document_service_error=True` | `metadata={"document_service_error": True}`, as [Answers](#answers) says |
 | `permission_classes=[...]` | `permissions=(DRFPermissionCheck([...]),)`; a spec that admits everyone says so with the kernel's `Unrestricted()`. The view's own `permission_classes` are asked as well, where drfs' list replaced them |
 | no `permission_classes`, which left the view's to decide | `permissions=` all the same: a spec declaring none passes `as_view()` and answers 500 on its first request |
-| `partial=False`, which validated a `PATCH` whole | none: a `PATCH` behind a `SerializerValidator` is partial whatever the spec says, and nothing reports it. [Bodies and arguments](#bodies-and-arguments) says how to serve such a service |
+| `partial=False`, which validated a `PATCH` whole | none on an update view or a `partial_update` action: a `PATCH` behind a `SerializerValidator` is partial there whatever the spec says, and nothing reports it. A `@service_action` `PATCH` runs the spec as declared, so it is still validated whole. [Bodies and arguments](#bodies-and-arguments) says how to serve such a service |
 | `reads=[UrlKwarg("pk")]`, `reads=[QueryParam("status")]` | `reads=Parameters.of(Parameter("pk", "integer", required=True))`: the edge reads a declared read from the route first, then the query string |
 | a `QueryParam` no callable names | `shapes=Parameters.of(...)` |
 | `NotClientInput`, a hidden lookup key | a typed `kwargs` provider filling the key, which the kernel then keeps out of the caller's arguments (`server_owned_keys`); for a key a validator field declares, a typed `input_data=` provider, since a `kwargs` key named like a field is a namesake and leaves the field the caller's |
@@ -352,7 +355,8 @@ The query string is read by the kernel's flat reader:
   A form body keeps DRF's wording, since the serializer answers it, and so does
   a JSON body under `lenient_json_body`.
 - **A PATCH behind a `SerializerValidator` hands the service only the keys
-  the client sent.** The serializer is partial on a PATCH, as DRF's is, so
+  the client sent.** The serializer is partial on a PATCH, as DRF's is (a
+  `@service_action` PATCH only where its spec declares `partial=True`), so
   `{}`, or a body naming one field of several, validates and reaches the
   service with only those keys. A service behind it writes only what was
   sent (`serializer.save()`, or `if key in data`). One written for a whole

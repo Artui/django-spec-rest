@@ -17,7 +17,7 @@ carries; releases up to 0.62.0 are in
 
 ### Documentation
 
-- **"Moving from djangorestframework-services" is a guide for moving by hand.** It now also says where `output_filter_from_call`, `json_schema_registry` and an output selector's serializer go, which of a selector's parameters stay out of `reads=`, what a spec with `partial=False` or no `permission_classes` becomes, and that a subclass inherits its parent view's `success_status` and `response_finalizer`.
+- **"Moving from djangorestframework-services" is a guide for moving by hand.** It now also says that the two packages cannot be loaded into one process, where `output_filter_from_call`, `json_schema_registry` and an output selector's serializer go, which of a selector's parameters stay out of `reads=`, what a spec with `partial=False` or no `permission_classes` becomes, and that a subclass inherits its parent view's `success_status` and `response_finalizer`.
 
 ## [0.23.0] — 2026-12-23
 

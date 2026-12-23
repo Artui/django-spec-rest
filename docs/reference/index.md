@@ -27,7 +27,7 @@ and documented there. This package documents what it adds over DRF.
 
 ## Public surface
 
-The top-level `django_spec_rest` package exports the 32 names below. The
+The top-level `django_spec_rest` package exports the names below. The
 subpackages `django_spec_rest.views`, `django_spec_rest.viewsets`,
 `django_spec_rest.types` and `django_spec_rest.openapi` export theirs from
 their `__init__`, and the seat adapters are imported from their leaf modules
