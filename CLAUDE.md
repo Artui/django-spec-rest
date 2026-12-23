@@ -31,9 +31,9 @@ Style, layering, comment length and the like are checks, in `pyproject.toml` and
   goes through `dispatch_mutation_for_spec` in `views/mutation/utils.py`, a read through
   `dispatch_kernel_selector` in `selectors/utils.py`.
 - A spec is checked at `as_view()`, before any request: `views/spec_validation/` holds the
-  checks, one to a module, and `viewsets/utils.py` runs them over `action_specs` and the
-  decorated actions. The public ones stay importable from the package, which
-  `tests/test_old_import_paths.py` holds.
+  checks, each public one in its own module and the shared ones in `utils.py`, and
+  `viewsets/utils.py` runs them over `action_specs` and the decorated actions. The public ones
+  stay importable from the package, which `tests/test_old_import_paths.py` holds.
 - `types/` holds the value shapes the rest share. When one needs a shape from elsewhere, move
   that shape into `types/` first.
 - `tests/test_import_boundaries.py` lists every module outside the transport packages that
