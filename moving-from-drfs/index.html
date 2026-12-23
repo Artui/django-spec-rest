@@ -448,17 +448,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-codemod" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The codemod
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#the-import-map" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1313,17 +1302,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-codemod" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The codemod
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#the-import-map" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1571,86 +1549,15 @@ clients see change. drfs' history is in its
 drfs had no counterpart of: it is off unless the project sets it, and it asks
 for a JSON body to be answered by the serializer alone (see <code>lenient_json_body</code>
 under <em>Bodies and arguments</em>).</p>
-<h2 id="the-codemod">The codemod<a class="headerlink" href="#the-codemod" title="Permanent link">&para;</a></h2>
-<p>The repository carries a codemod,
-<a href="https://github.com/Artui/django-spec-rest/blob/main/tools/drfs_codemod/README.md"><code>tools/drfs_codemod</code></a>,
-that does the mechanical part of this page in place. It is not in the wheel:
-run it from a clone, with <code>libcst</code> installed, over the project's own modules.</p>
-<p>It rewrites each drfs import by the module it names, following the
-<a href="#the-import-map">import map</a>, so a kernel name spelled like a drfs one is never
-taken for it. It turns each drfs <code>ServiceSpec</code> and <code>SelectorSpec</code> into the
-kernel's, moving each field onto its seat as <a href="#declaring-a-spec">below</a>: the
-serializers and their contexts, <code>permission_classes</code>, an output selector's
-serializer and context, <code>document_service_error</code> and <code>field_audiences</code>. A
-spec's <code>success_status</code> and <code>response_finalizer</code> move to the views that serve
-it, as <a href="#views-and-viewsets">Views and viewsets</a> places them, for a spec bound to
-a module-level name; one built inline in a view is marked. A view in the same
-module takes them first. Otherwise all the files of a run are read together and
-the answer follows the spec's import into <code>views/</code> or <code>viewsets/</code>, bringing the
-import a name in it needs, when that is certain: exactly one module serves the
-spec, importing it by its own name, and both files are in the run. A module
-that only passes the spec to the <code>.register(...)</code> of a <code>SpecRegistry</code> it builds
-is not a second server and does not block the move. An absolute import is
-found under <code>--root</code>, the directory such imports start from, usually the parent of
-the top package; a wrong root finds no import, so every spec reads as having no
-view in the run. A second run changes nothing.</p>
-<p>An answer stays with its note, and says why, where moving it could change what a
-request answers: a class of the run that is based on the view and binds its own
-<code>spec</code> or <code>action_specs</code> would inherit it; a name the answer needs could mean
-something else in the view, from a star import there, a name the class binds, or
-another spec's answer in the same view that brings in a different object of that
-name; a spec reaches a second view through a star import of a package that
-re-exports it. A subclass the run cannot resolve (a base made by a call, imported
-inside a function, or from outside the run) is not seen. Files are written all or
-none while they are staged (a failure there changes nothing), and keep their
-mode and line ends; the codemod's README says exactly what a failure while moving
-them into place can leave.</p>
-<p>Every site it leaves gets a comment beginning <code># drfs-codemod:</code> above its
-statement, giving the reason, and a line of its report, <code>path:line: reason</code>.
-A site stays in the report until its comment is deleted. <code>--check</code> writes
-nothing, reports the same moves and sites, and exits 1 while a file would still
-change. A file that cannot be parsed stops the run with exit 2 before anything is
-written, and a write that fails stops it with exit 2, naming the file.</p>
-<p>What it does not do:</p>
-<ul>
-<li><strong>Declare reads.</strong> drfs handed a selector the route captures and query
-  values its signature named; the kernel hands it only the <code>reads=</code> its spec
-  declares. The codemod reads the selector's <code>def</code> and writes the
-  <code>reads=Parameters.of(...)</code> it would take into the marker, but applies none,
-  since a key a provider or the server filled would become the caller's to
-  send.</li>
-<li><strong>Translate a <code>UrlKwarg</code> or <code>QueryParam</code> list.</strong> A drfs <code>reads=</code> is marked
-  and kept as it was, for a <code>Parameter</code> declaring its type to replace it.</li>
-<li><strong>Turn a <code>PolymorphicServiceSpec</code> into a <code>DiscriminatedAction</code></strong>, split it
-  into one kernel spec per route or action, nor replace <code>OfflineContract</code>,
-  <code>TargetGuard</code>, <code>ArgumentBinding</code> or an input marker (<code>InputRequired</code>,
-  <code>NotClientInput</code>, <code>InputDescription</code>). A use of one is marked, and its import
-  kept.</li>
-<li><strong>Guess at a view.</strong> A <code>success_status</code> or <code>response_finalizer</code> that no view
-  in the run serves is marked on the spec, with its value: set it on that view.
-  So is one whose spec two modules import, or one module under an alias, by a
-  star import or inside a function; and one whose value will not resolve in the
-  view, such as a lambda or a call naming anything, or a name imported relatively.
-  The marker's last clause says which. A view that already declares the answer,
-  or binds the value's name to something else, is marked too, and the answer stays
-  on the spec's note. The
-  <a href="https://github.com/Artui/django-spec-rest/blob/main/tools/drfs_codemod/README.md#a-view-in-another-module">codemod's README</a>
-  has the full rule.</li>
-<li><strong>Follow a module import of drfs.</strong> <code>import rest_framework_services</code> (or a
-  submodule) is marked, and a spec built through it, such as
-  <code>drfs.ServiceSpec(...)</code>, is left whole.</li>
-<li><strong>Change what a serializer accepts.</strong> It translates the serializer the
-  project declared, so an empty PATCH answers as that serializer did: a
-  partial serializer lets it through to the service and the model, not the
-  kernel's 400 (<a href="#bodies-and-arguments">a PATCH hands the service the keys sent</a>).</li>
-<li><strong>Format.</strong> What it writes keeps the layout of what it replaced, and a
-  keyword it adds may make a line long; run the project's formatter after
-  it.</li>
-</ul>
+<p>The two packages cannot be loaded into one process: importing the second raises
+<code>ImproperlyConfigured</code> from <code>register_row_error</code>. So a project moves in one
+change, not view by view.</p>
 <h2 id="the-import-map">The import map<a class="headerlink" href="#the-import-map" title="Permanent link">&para;</a></h2>
-<p>The package root exports <a href="../reference/#public-surface">32 names</a>, none of
+<p>The package root exports <a href="../reference/#public-surface">these names</a>, none of
 them the kernel's. A name drfs re-exported from the kernel is imported from
-<code>django_service_specs</code>.</p>
+<code>django_service_specs</code>. A dotted path held in a string, such as a <code>mock.patch</code>
+target, moves the same way. Search for them: one left behind fails only when it
+is resolved.</p>
 <table>
 <thead>
 <tr>
@@ -1666,6 +1573,10 @@ them the kernel's. A name drfs re-exported from the kernel is imported from
 <tr>
 <td><code>ServiceSpec</code>, <code>SelectorSpec</code>, <code>SelectorKind</code></td>
 <td><code>django_service_specs</code>: the kernel's own, declared as <a href="#declaring-a-spec">below</a></td>
+</tr>
+<tr>
+<td><code>base_serializer_context</code>, <code>build_offline_context</code>, <code>renderable_serializer_class</code> from <code>rest_framework_services.dispatch</code></td>
+<td>the same names, from the root of <code>django_spec_rest</code></td>
 </tr>
 <tr>
 <td>any other kernel name drfs re-exported (<code>ServiceError</code> and its subclasses, <code>Affordance</code>, <code>UNSET</code>, <code>ChangeResult</code>, the relation declarations, <code>PoolSeeds</code>, <code>FieldMarking</code>, <code>FieldAudience</code>, <code>SpecRegistry</code>, <code>create_from_input</code>, <code>update_from_input</code>, <code>apply_input</code>, ...)</td>
@@ -1745,8 +1656,40 @@ drfs field maps onto one of its seats:</p>
 <td><code>SerializerPresenter(S, serializer_context=...)</code></td>
 </tr>
 <tr>
+<td><code>output_serializer=</code> on an <code>output_selector_spec</code></td>
+<td><code>presenter=SerializerPresenter(S)</code> on the service spec or on its output selector; the kernel refuses both at once. An output selector with no <code>selector=</code> is dropped, since the kernel's requires one: the presenter goes on the service spec, with <code>returns_many=True</code> where the kind was <code>LIST</code></td>
+</tr>
+<tr>
+<td><code>field_audiences=</code></td>
+<td><code>SerializerPresenter(S, field_audiences=...)</code></td>
+</tr>
+<tr>
+<td><code>json_schema_registry=</code></td>
+<td><code>json_schema_registry=</code> on the <code>SerializerValidator</code> and on the <code>SerializerPresenter</code>, each describing its own serializer</td>
+</tr>
+<tr>
+<td><code>output_filter_from_call=</code></td>
+<td>none: the query string never narrows the row or rows an <code>output_selector_spec</code> re-reads, as under <code>False</code></td>
+</tr>
+<tr>
+<td><code>success_status=</code>, <code>response_finalizer=</code></td>
+<td>none on the spec: they are the <a href="#views-and-viewsets">view's or the action's</a></td>
+</tr>
+<tr>
+<td><code>document_service_error=True</code></td>
+<td><code>metadata={"document_service_error": True}</code>, as <a href="#answers">Answers</a> says</td>
+</tr>
+<tr>
 <td><code>permission_classes=[...]</code></td>
-<td><code>permissions=(DRFPermissionCheck([...]),)</code>; a spec that admits everyone says so with the kernel's <code>Unrestricted()</code></td>
+<td><code>permissions=(DRFPermissionCheck([...]),)</code>; a spec that admits everyone says so with the kernel's <code>Unrestricted()</code>. The view's own <code>permission_classes</code> are asked as well, where drfs' list replaced them</td>
+</tr>
+<tr>
+<td>no <code>permission_classes</code>, which left the view's to decide</td>
+<td><code>permissions=</code> all the same: a spec declaring none passes <code>as_view()</code> and answers 500 on its first request</td>
+</tr>
+<tr>
+<td><code>partial=False</code>, which validated a <code>PATCH</code> whole</td>
+<td>none on an update view or a <code>partial_update</code> action: a <code>PATCH</code> behind a <code>SerializerValidator</code> is partial there whatever the spec says, and nothing reports it. A <code>@service_action</code> <code>PATCH</code> runs the spec as declared, so it is still validated whole. <a href="#bodies-and-arguments">Bodies and arguments</a> says how to serve such a service</td>
 </tr>
 <tr>
 <td><code>reads=[UrlKwarg("pk")]</code>, <code>reads=[QueryParam("status")]</code></td>
@@ -1826,8 +1769,11 @@ signature names.</p>
 </tbody>
 </table>
 <p>A selector dispatched under drfs' <code>AUTO</code> took the caller's value for every
-parameter its signature named, so those parameters become the <code>reads=</code> the
-codemod writes into its markers.</p>
+parameter its signature named, so the parameters a caller sends become its
+<code>reads=</code>. Go through the signature by hand: a parameter that a provider or the
+server fills stays out of <code>reads=</code>, since declaring it offers it to the caller
+unless a typed provider fills it, and a seed's name such as <code>user</code> is refused
+there. A <code>**kwargs</code> selector names nothing, so declare each key it reads.</p>
 <h3 id="a-default-for-off-http-calls">A default for off-HTTP calls<a class="headerlink" href="#a-default-for-off-http-calls" title="Permanent link">&para;</a></h3>
 <p>A default that should apply only when a call does not come over HTTP, such as
 a query an agent's tool call leaves out, reads which transport built the call's
@@ -2023,7 +1969,10 @@ over:</p>
   <code>success_status=</code> and <code>response_finalizer=</code>; on an <code>action_specs</code> entry, a
   <code>get_&lt;action&gt;_success_status</code> or <code>get_&lt;action&gt;_response_finalizer</code> hook,
   a method declaring what the callable did, or an <code>int</code> for a status
-  (<a href="../reference/viewsets/#per-action-answers">Per-action answers</a>).</li>
+  (<a href="../reference/viewsets/#per-action-answers">Per-action answers</a>). Set it on
+  every view that serves the spec. A class attribute or a hook is inherited, so a
+  subclass serving another spec answers with its parent's value, where drfs read
+  that subclass's own spec: give the subclass its own, <code>None</code> for the default.</li>
 </ul>
 <h2 id="what-a-client-sees">What a client sees<a class="headerlink" href="#what-a-client-sees" title="Permanent link">&para;</a></h2>
 <h3 id="the-query-string">The query string<a class="headerlink" href="#the-query-string" title="Permanent link">&para;</a></h3>
@@ -2079,7 +2028,8 @@ over:</p>
   A form body keeps DRF's wording, since the serializer answers it, and so does
   a JSON body under <code>lenient_json_body</code>.</li>
 <li><strong>A PATCH behind a <code>SerializerValidator</code> hands the service only the keys
-  the client sent.</strong> The serializer is partial on a PATCH, as DRF's is, so
+  the client sent.</strong> The serializer is partial on a PATCH, as DRF's is (a
+  <code>@service_action</code> PATCH only where its spec declares <code>partial=True</code>), so
   <code>{}</code>, or a body naming one field of several, validates and reaches the
   service with only those keys. A service behind it writes only what was
   sent (<code>serializer.save()</code>, or <code>if key in data</code>). One written for a whole
