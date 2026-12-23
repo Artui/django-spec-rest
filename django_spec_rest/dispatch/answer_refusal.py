@@ -54,8 +54,7 @@ KERNEL_REFUSALS: tuple[
     # Read top to bottom, the first ``isinstance`` match winning, so each
     # subclass's row sits above its base's. Each row is held by a test in
     # tests/views/test_kernel_refusals.py asserting its own answer and that it
-    # is not the answer of the row the refusal falls to with that row deleted
-    # (the module docstring of the test names them).
+    # is not the answer of the row the refusal falls to with that row deleted.
     #
     # A DRF exception first: the dual-base ``DRFInvalidArguments`` a
     # ``SerializerValidator`` or ``SerializerPresenter`` raises is the
