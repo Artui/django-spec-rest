@@ -191,7 +191,7 @@ def _rest_target(
         found = candidates.pop()
     if resolve(rest, REST, name) == found:
         return REST, name
-    if found.module.startswith(f"{same_path}."):
+    if resolve(rest, same_path, name) == found:
         return same_path, name
     return found.module, name
 
