@@ -63,13 +63,6 @@ repos:
     hooks:
       - id: comment-budget
       - id: one-export
-        args:
-          # The codemod is temporary, and its five modules are each one pass of it.
-          - --exempt=tools/drfs_codemod/__main__.py
-          - --exempt=tools/drfs_codemod/follow.py
-          - --exempt=tools/drfs_codemod/generate_import_map.py
-          - --exempt=tools/drfs_codemod/rewrite.py
-          - --exempt=tools/drfs_codemod/signatures.py
       - id: no-django-signals
       - id: pinned-actions
       - id: check-changelog

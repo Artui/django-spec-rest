@@ -11,6 +11,16 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+## [0.24.0] — 2026-12-23
+
+### Removed
+
+- **The codemod for moving from drfs, `tools/drfs_codemod`**, and its `libcst` development dependency. It was never in the wheel, so no installed package changes. `v0.23.0` is the last tag that carries it: a project still on drfs can run it from a clone at that tag.
+
+### Documentation
+
+- **"Moving from djangorestframework-services" is a guide for moving by hand.** It now also says that the two packages cannot be loaded into one process, where `output_filter_from_call`, `json_schema_registry` and an output selector's serializer go, which of a selector's parameters stay out of `reads=`, what a spec with `partial=False` or no `permission_classes` becomes, and that a subclass inherits its parent view's `success_status` and `response_finalizer`.
+
 ## [0.23.0] — 2026-12-23
 
 ### Changed
@@ -1332,7 +1342,8 @@ lists each with what a project rewrites.
 - **The package is no longer a Django app.** It has no models, migrations,
   templates, static files or URLs, so it needs no `INSTALLED_APPS` entry.
 
-[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/Artui/django-spec-rest/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/Artui/django-spec-rest/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/Artui/django-spec-rest/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/Artui/django-spec-rest/compare/v0.20.0...v0.21.0
