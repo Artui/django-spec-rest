@@ -121,7 +121,6 @@ dev = [
     "flake8-tidy-imports>=4.12.0",
     "django-stubs>=6.0.4",
     "djangorestframework-stubs>=3.17.0",
-    "libcst>=1.8.5",
     "import-linter>=2.18",
     # Keep these two at the same floor as the ``spectacular`` / ``filter``
     # extras above. Both are declared twice — the extra is the consumer-facing

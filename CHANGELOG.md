@@ -11,6 +11,14 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+### Removed
+
+- **The codemod for moving from drfs, `tools/drfs_codemod`**, and its `libcst` development dependency. It was never in the wheel, so no installed package changes. `v0.23.0` is the last tag that carries it: a project still on drfs can run it from a clone at that tag.
+
+### Documentation
+
+- **"Moving from djangorestframework-services" is a guide for moving by hand.** It now also says where `output_filter_from_call`, `json_schema_registry` and an output selector's serializer go, which of a selector's parameters stay out of `reads=`, and that a subclass inherits its parent view's `success_status` and `response_finalizer`.
+
 ## [0.23.0] — 2026-12-23
 
 ### Changed
