@@ -11,6 +11,8 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+## [0.23.0] — 2026-12-23
+
 ### Changed
 
 - **The internal modules that held several functions are split, one to a module.** Nothing behaves differently, and every documented import is where it was. `django_spec_rest.views.spec_validation` is now a package, and `is_overridden` and the `validate_*` checks still import from it. Code that reached into the undocumented `dispatch.kernel_edge` or `dispatch.kernel_refusals` finds each function in the `dispatch` module named for it (`KERNEL_REFUSALS` in `answer_refusal`, `UNKNOWN_ARGUMENTS` in `dispatch_kernel_spec`), and `standalone_form_serializer_class` in `views.mutation.standalone_form_serializer_class`.
@@ -1326,7 +1328,8 @@ lists each with what a project rewrites.
 - **The package is no longer a Django app.** It has no models, migrations,
   templates, static files or URLs, so it needs no `INSTALLED_APPS` entry.
 
-[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/Artui/django-spec-rest/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/Artui/django-spec-rest/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/Artui/django-spec-rest/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/Artui/django-spec-rest/compare/v0.19.0...v0.20.0
