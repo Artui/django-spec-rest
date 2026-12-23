@@ -16,7 +16,7 @@ from rest_framework import serializers
 from rest_framework.test import APIRequestFactory
 
 from django_spec_rest import ServiceCreateView, ServiceUpdateView
-from django_spec_rest.dispatch import kernel_edge
+from django_spec_rest.dispatch import dispatch_kernel_spec as edge_module
 from django_spec_rest.service_specs.serializer_validator import SerializerValidator
 from tests.testapp.models import Post, Tag
 
@@ -132,7 +132,7 @@ def test_a_body_key_named_serializer_never_stands_in_for_it(
     policy: UnknownArguments, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Refused as an unknown argument under ``REJECT``; dropped unseen under ``IGNORE``."""
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", policy)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", policy)
     captured: dict[str, Any] = {}
 
     def service(*, serializer: Any) -> None:

@@ -9,7 +9,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django_service_specs import UnknownArguments
 from rest_framework import serializers
 
-from django_spec_rest.dispatch import kernel_edge
+from django_spec_rest.dispatch import dispatch_kernel_spec as edge_module
 from tests.testapp.models import Author
 from tests.views.server_value_calls import dispatch_live, open_spec, post
 from tests.views.test_kernel_views import _CreateView
@@ -364,7 +364,7 @@ _OVERRIDES = pytest.mark.parametrize(
 def test_an_overrides_undeclared_key_is_an_unknown_argument_under_reject(
     monkeypatch: pytest.MonkeyPatch, serializer: Any
 ) -> None:
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", UnknownArguments.REJECT)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", UnknownArguments.REJECT)
     seen: dict[str, Any] = {}
 
     response = post(open_spec(_plain(seen), serializer, input_data=_server), {"other": "evil"})
@@ -379,7 +379,7 @@ def test_an_overrides_undeclared_key_under_ignore_is_covered_by_the_server_value
     monkeypatch: pytest.MonkeyPatch, serializer: Any
 ) -> None:
     """The kernel drops ``other`` from its arguments."""
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", UnknownArguments.IGNORE)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", UnknownArguments.IGNORE)
     seen: dict[str, Any] = {}
 
     dispatch_live(open_spec(_plain(seen), serializer, input_data=_server), {"other": "evil"})

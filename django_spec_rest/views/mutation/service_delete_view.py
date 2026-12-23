@@ -10,7 +10,9 @@ from rest_framework.request import Request
 
 from django_spec_rest.views.mutation.mutation_flow_mixin import MutationFlowMixin
 from django_spec_rest.views.mutation.utils import resolve_mutation_instance
-from django_spec_rest.views.spec_validation import validate_mutation_view_spec
+from django_spec_rest.views.spec_validation.validate_mutation_view_spec import (
+    validate_mutation_view_spec,
+)
 from django_spec_rest.views.utils import mounted_view, view_pool_seeds
 
 

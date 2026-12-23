@@ -16,7 +16,7 @@ from rest_framework.permissions import BasePermission
 from rest_framework.test import APIRequestFactory
 
 from django_spec_rest import SelectorListView, SelectorRetrieveView, ServiceCreateView
-from django_spec_rest.dispatch.kernel_edge import dispatch_kernel_spec
+from django_spec_rest.dispatch.dispatch_kernel_spec import dispatch_kernel_spec
 from django_spec_rest.service_specs.drf_not_permitted import DRFNotPermitted
 from django_spec_rest.service_specs.drf_permission_check import DRFPermissionCheck
 from django_spec_rest.service_specs.translating_drf_refusals import translating_drf_refusals

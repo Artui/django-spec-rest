@@ -27,11 +27,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.test import APIRequestFactory, force_authenticate
 
-from django_spec_rest.dispatch.kernel_refusals import (
-    KERNEL_REFUSALS,
-    RefusedCall,
-    answer_refusal,
-)
+from django_spec_rest.dispatch.answer_refusal import KERNEL_REFUSALS, answer_refusal
+from django_spec_rest.dispatch.refused_call import RefusedCall
 from django_spec_rest.service_specs.drf_invalid_arguments import DRFInvalidArguments
 from django_spec_rest.service_specs.drf_not_authenticated import DRFNotAuthenticated
 from django_spec_rest.service_specs.drf_not_permitted import DRFNotPermitted

@@ -10,7 +10,7 @@ from django_service_specs.dispatch.check_seeds import check_seeds
 from rest_framework.response import Response
 from rest_framework.test import APIRequestFactory, force_authenticate
 
-from django_spec_rest.dispatch.kernel_edge import dispatch_kernel_spec
+from django_spec_rest.dispatch.dispatch_kernel_spec import dispatch_kernel_spec
 from django_spec_rest.service_specs.serializer_validator import SerializerValidator
 from django_spec_rest.views.utils import view_call_context
 from tests.views.test_kernel_views import _CreateView

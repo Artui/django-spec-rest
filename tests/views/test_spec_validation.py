@@ -10,9 +10,11 @@ from rest_framework import serializers
 
 from django_spec_rest import SelectorListView, SelectorRetrieveView
 from django_spec_rest.views.spec_validation import (
-    _uses_django_filter_backend,
     is_overridden,
     validate_filter_set_no_backend_conflict,
+)
+from django_spec_rest.views.spec_validation.validate_filter_set_no_backend_conflict import (
+    _uses_django_filter_backend,
 )
 from tests.testapp.models import Author
 

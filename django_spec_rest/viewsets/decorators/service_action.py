@@ -21,8 +21,10 @@ from django_spec_rest.views.mutation.utils import (
     resolve_mutation_instance,
     restore_schema_when_handled,
 )
-from django_spec_rest.views.spec_validation import (
+from django_spec_rest.views.spec_validation.validate_discriminated_action import (
     validate_discriminated_action,
+)
+from django_spec_rest.views.spec_validation.validate_mutation_view_spec import (
     validate_mutation_view_spec,
 )
 

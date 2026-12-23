@@ -1143,6 +1143,10 @@ IMPORTS: dict[tuple[str, str], tuple[str, str]] = {
         "django_service_specs",
         "filter_set_parameters",
     ),
+    ("rest_framework_services.service_specs.as_kernel_spec", "fragment_keywords"): (
+        "django_service_specs",
+        "fragment_keywords",
+    ),
     ("rest_framework_services.service_specs.as_kernel_spec", "is_async"): (
         "django_service_specs",
         "is_async",
@@ -1339,6 +1343,10 @@ IMPORTS: dict[tuple[str, str], tuple[str, str]] = {
         "django_spec_rest",
         "base_serializer_context",
     ),
+    ("rest_framework_services.service_specs.serializer_presenter", "fragment_keywords"): (
+        "django_service_specs",
+        "fragment_keywords",
+    ),
     ("rest_framework_services.service_specs.serializer_presenter", "renderable_serializer_class"): (
         "django_spec_rest",
         "renderable_serializer_class",
@@ -1492,6 +1500,10 @@ IMPORTS: dict[tuple[str, str], tuple[str, str]] = {
     ("rest_framework_services.service_specs.utils", "build_offline_context"): (
         "django_spec_rest",
         "build_offline_context",
+    ),
+    ("rest_framework_services.service_specs.utils", "fragment_keywords"): (
+        "django_service_specs",
+        "fragment_keywords",
     ),
     ("rest_framework_services.service_specs.utils", "is_async"): (
         "django_service_specs",
@@ -2803,8 +2815,8 @@ DROPPED: dict[tuple[str, str], str] = {
     ("rest_framework_services.dispatch.utils", "enforceable_policy"): "drfs' own name, with no "
     "counterpart in "
     "django-spec-rest or the kernel",
-    ("rest_framework_services.dispatch.utils", "fill_call_context"): "a private helper, kept by no "
-    "public name in django-spec-rest "
+    ("rest_framework_services.dispatch.utils", "fill_call_context"): "drfs' own name, with no "
+    "counterpart in django-spec-rest "
     "or the kernel",
     ("rest_framework_services.dispatch.utils", "guarded_selector"): "drfs' own name, with no "
     "counterpart in django-spec-rest "
@@ -3242,10 +3254,6 @@ DROPPED: dict[tuple[str, str], str] = {
         "rest_framework_services.service_specs.as_kernel_spec",
         "fills_its_own",
     ): "drfs' own name, with no counterpart in django-spec-rest or the kernel",
-    (
-        "rest_framework_services.service_specs.as_kernel_spec",
-        "fragment_keywords",
-    ): "a private helper, kept by no public name in django-spec-rest or the kernel",
     ("rest_framework_services.service_specs.as_kernel_spec", "left_to_the_callable"): "drfs' own "
     "name, with no "
     "counterpart in "
@@ -3329,10 +3337,6 @@ DROPPED: dict[tuple[str, str], str] = {
         "rest_framework_services.service_specs.kernel_spec_variant",
         "required_for_having_no_default",
     ): "drfs' own name, with no counterpart in django-spec-rest or the kernel",
-    (
-        "rest_framework_services.service_specs.serializer_presenter",
-        "fragment_keywords",
-    ): "a private helper, kept by no public name in django-spec-rest or the kernel",
     (
         "rest_framework_services.service_specs.serializer_presenter",
         "output_view_layers",
@@ -3515,10 +3519,6 @@ DROPPED: dict[tuple[str, str], str] = {
     ("rest_framework_services.service_specs.utils", "fills_its_own"): "drfs' own name, with no "
     "counterpart in "
     "django-spec-rest or the kernel",
-    (
-        "rest_framework_services.service_specs.utils",
-        "fragment_keywords",
-    ): "a private helper, kept by no public name in django-spec-rest or the kernel",
     (
         "rest_framework_services.service_specs.utils",
         "input_parameter",
@@ -4158,8 +4158,8 @@ DROPPED: dict[tuple[str, str], str] = {
         "rest_framework_services.views.utils",
         "add_affordances",
     ): "drfs' own name, with no counterpart in django-spec-rest or the kernel",
-    ("rest_framework_services.views.utils", "fill_call_context"): "a private helper, kept by no "
-    "public name in django-spec-rest or "
+    ("rest_framework_services.views.utils", "fill_call_context"): "drfs' own name, with no "
+    "counterpart in django-spec-rest or "
     "the kernel",
     (
         "rest_framework_services.views.utils",

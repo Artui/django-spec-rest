@@ -25,7 +25,7 @@ from rest_framework.response import Response
 from rest_framework.test import APIRequestFactory, force_authenticate
 
 from django_spec_rest import SelectorListView
-from django_spec_rest.dispatch import kernel_edge
+from django_spec_rest.dispatch import dispatch_kernel_spec as edge_module
 from django_spec_rest.service_specs.serializer_presenter import SerializerPresenter
 from tests.testapp.models import Author, Post
 from tests.testapp.serializers import AuthorSerializer
@@ -277,7 +277,7 @@ class TestDRFsOwnQueryKeys:
         query: str,
         attrs: dict[str, Any],
     ) -> None:
-        monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", policy)
+        monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", policy)
         spec = _listing(presenter=SerializerPresenter(_NameOnly))
         response = _get(spec, query, attrs={"ordering_fields": ("name",), **attrs})
         assert response.status_code == 200, response.content
@@ -295,7 +295,7 @@ class TestDRFsOwnQueryKeys:
     def test_an_undeclared_key_of_no_drf_reader_answers_by_the_policy(
         self, monkeypatch: pytest.MonkeyPatch, policy: UnknownArguments
     ) -> None:
-        monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", policy)
+        monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", policy)
         response = _get(_listing(presenter=SerializerPresenter(_NameOnly)), "?nope=1")
         if policy is UnknownArguments.REJECT:
             assert response.status_code == 400

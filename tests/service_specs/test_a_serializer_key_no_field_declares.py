@@ -17,7 +17,7 @@ from rest_framework.response import Response
 from rest_framework.test import APIRequestFactory
 
 from django_spec_rest import SelectorListView
-from django_spec_rest.dispatch import kernel_edge
+from django_spec_rest.dispatch import dispatch_kernel_spec as edge_module
 from django_spec_rest.service_specs.serializer_validator import SerializerValidator
 from tests.views.test_kernel_views import _CreateView
 
@@ -31,7 +31,7 @@ _UNKNOWN = ["Unknown argument."]
 @pytest.fixture(params=[UnknownArguments.REJECT, UnknownArguments.IGNORE], ids=["reject", "ignore"])
 def policy(request: Any, monkeypatch: pytest.MonkeyPatch) -> UnknownArguments:
     """The HTTP edge's policy, set to each answer in turn."""
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", request.param)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", request.param)
     return request.param
 
 

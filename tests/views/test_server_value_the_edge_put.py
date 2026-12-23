@@ -9,7 +9,7 @@ from django_service_specs import UnknownArguments
 from rest_framework import serializers
 from rest_framework.fields import empty
 
-from django_spec_rest.dispatch import kernel_edge
+from django_spec_rest.dispatch import dispatch_kernel_spec as edge_module
 from tests.views.server_value_calls import FORMATS, dispatch_live, open_spec, post
 from tests.views.test_kernel_views import _CreateView
 
@@ -177,7 +177,7 @@ def test_input_data_is_the_value_put_over_a_prefixed_form_key_under_reject(
     form: dict[str, Any],
     body: dict[str, Any],
 ) -> None:
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", UnknownArguments.REJECT)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", UnknownArguments.REJECT)
     seen: dict[str, Any] = {}
     spec = open_spec(_reads(seen), serializer, input_data=lambda: {"v": server})
 
@@ -191,7 +191,7 @@ def test_a_spelling_its_field_does_not_read_is_an_unknown_argument(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A nested serializer reads ``v.tenant`` and never ``v[0]``."""
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", UnknownArguments.REJECT)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", UnknownArguments.REJECT)
     seen: dict[str, Any] = {}
 
     response = post(open_spec(_reads(seen), _Nested), {"v[0]": "evil"}, fmt="multipart")
@@ -209,7 +209,7 @@ def test_input_data_is_the_value_put_over_a_prefixed_form_key_under_ignore(
     form: dict[str, Any],
     body: dict[str, Any],
 ) -> None:
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", UnknownArguments.IGNORE)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", UnknownArguments.IGNORE)
     seen: dict[str, Any] = {}
     spec = open_spec(_reads(seen), serializer, input_data=lambda: {"v": server})
 
@@ -235,7 +235,7 @@ def test_a_key_only_a_fields_get_value_reads_is_an_unknown_argument_under_reject
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The key is no parameter, so the kernel's closed argument set refuses it."""
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", UnknownArguments.REJECT)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", UnknownArguments.REJECT)
     spec = open_spec(_reads({}), _Raw, input_data=lambda: {"v": "server"})
 
     response = post(spec, {"v_raw": "evil"})
@@ -247,7 +247,7 @@ def test_a_key_only_a_fields_get_value_reads_is_an_unknown_argument_under_reject
 def test_a_field_reading_another_key_validates_the_value_put_under_ignore(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", UnknownArguments.IGNORE)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", UnknownArguments.IGNORE)
     seen: dict[str, Any] = {}
     spec = open_spec(_reads(seen), _Raw, input_data=lambda: {"v": "server"})
 

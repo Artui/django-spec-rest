@@ -17,11 +17,11 @@ from rest_framework.exceptions import NotFound, ParseError, UnsupportedMediaType
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from django_spec_rest.dispatch.kernel_edge import (
+from django_spec_rest.dispatch.answering_refusals import answering_refusals
+from django_spec_rest.dispatch.dispatch_kernel_spec import dispatch_kernel_spec
+from django_spec_rest.dispatch.judge_without_arguments import (
     _DENIALS,
     _RAISED_REFUSALS,
-    answering_refusals,
-    dispatch_kernel_spec,
     judge_without_arguments,
 )
 from django_spec_rest.service_specs.kernel_spec_variant import kernel_spec_variant

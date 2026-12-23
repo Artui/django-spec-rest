@@ -11,8 +11,8 @@ KERNEL = "django_service_specs"
 REST = "django_spec_rest"
 
 # drfs' own definitions whose replacement is the kernel's object of the same
-# name, from the kernel's root: the root-to-root namesakes. Each is a different
-# object in drfs, so the generic rule would call it dropped.
+# name, from the kernel's root. Each is a different object in drfs, so the
+# generic rule would call it dropped.
 KERNEL_NAMESAKES = frozenset(
     {
         "ServiceSpec",
@@ -26,6 +26,7 @@ KERNEL_NAMESAKES = frozenset(
         "aenforce_affordances",
         "unmet_operation_affordance",
         "aunmet_operation_affordance",
+        "fragment_keywords",
     }
 )
 
@@ -176,7 +177,7 @@ def resolve(trees: dict[str, dict[str, Definition]], module: str, name: str) -> 
 def _rest_target(
     rest: dict[str, dict[str, Definition]], definition: Definition, name: str
 ) -> tuple[str, str] | None:
-    """Where this package keeps a drfs definition: its root if exported there, else its module."""
+    """Where this package keeps a drfs definition: the root, the old path, or its module."""
     same_path = REST + definition.module[len(DRFS) :]
     found = resolve(rest, same_path, name)
     if found is None:
@@ -186,10 +187,12 @@ def _rest_target(
             if name in names and not names[name].external
         }
         if len(candidates) != 1:
-            return None
+            return (REST, name) if name in rest.get(REST, {}) else None
         found = candidates.pop()
     if resolve(rest, REST, name) == found:
         return REST, name
+    if resolve(rest, same_path, name) == found:
+        return same_path, name
     return found.module, name
 
 

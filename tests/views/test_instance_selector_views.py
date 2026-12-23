@@ -20,7 +20,7 @@ from rest_framework.permissions import BasePermission
 from rest_framework.test import APIRequestFactory
 
 from django_spec_rest import ServiceDeleteView, ServiceUpdateView
-from django_spec_rest.dispatch import kernel_edge
+from django_spec_rest.dispatch import dispatch_kernel_spec as edge_module
 from django_spec_rest.service_specs.serializer_presenter import SerializerPresenter
 from django_spec_rest.service_specs.serializer_validator import SerializerValidator
 from tests.testapp.models import Author
@@ -178,7 +178,7 @@ class TestALookupsFilterSet:
         """Only the filter's keys are read off a write's query string."""
         request = factory.patch("/?scope=orig&format=json&page=2", {"name": "new"}, format="json")
         with pytest.MonkeyPatch.context() as patch:
-            patch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", UnknownArguments.REJECT)
+            patch.setattr(edge_module, "UNKNOWN_ARGUMENTS", UnknownArguments.REJECT)
             response = _view(ServiceUpdateView, _update_spec(filter_set=_ByName))(
                 request, pk=str(author.pk)
             )

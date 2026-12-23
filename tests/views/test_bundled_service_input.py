@@ -15,7 +15,7 @@ from django_service_specs import (
 from rest_framework.test import APIRequestFactory
 
 from django_spec_rest import ServiceCreateView, ServiceDeleteView
-from django_spec_rest.dispatch import kernel_edge
+from django_spec_rest.dispatch import dispatch_kernel_spec as edge_module
 from tests.testapp.models import Author
 
 pytestmark = pytest.mark.django_db
@@ -44,7 +44,7 @@ def _delete_view(seen: dict[str, Any], **attrs: Any) -> Any:
 def test_a_delete_body_cannot_set_a_service_keyword(
     monkeypatch: pytest.MonkeyPatch, policy: UnknownArguments
 ) -> None:
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", policy)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", policy)
     seen: dict[str, Any] = {}
     author = Author.objects.create(name="Kept")
     request = factory.delete("/", {"hard": True}, format="json")
@@ -62,7 +62,7 @@ def test_a_delete_body_cannot_set_a_service_keyword(
 def test_a_create_body_cannot_set_a_service_keyword(
     monkeypatch: pytest.MonkeyPatch, policy: UnknownArguments
 ) -> None:
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", policy)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", policy)
     seen: dict[str, Any] = {}
 
     def create(*, is_admin: bool = False) -> None:

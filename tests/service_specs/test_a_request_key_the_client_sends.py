@@ -18,7 +18,7 @@ from rest_framework.response import Response
 from rest_framework.test import APIRequestFactory
 
 from django_spec_rest import SelectorRetrieveView, ServiceCreateView
-from django_spec_rest.dispatch import kernel_edge
+from django_spec_rest.dispatch import dispatch_kernel_spec as edge_module
 from django_spec_rest.service_specs.serializer_validator import SerializerValidator
 
 pytestmark = pytest.mark.django_db
@@ -36,7 +36,7 @@ _POLICIES = pytest.mark.parametrize(
 @pytest.fixture
 def policy(request: Any, monkeypatch: pytest.MonkeyPatch) -> UnknownArguments:
     chosen: UnknownArguments = request.param
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", chosen)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", chosen)
     return chosen
 
 

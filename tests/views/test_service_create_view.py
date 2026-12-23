@@ -21,7 +21,7 @@ from rest_framework.permissions import BasePermission
 from rest_framework.test import APIRequestFactory, force_authenticate
 
 from django_spec_rest import ServiceCreateView
-from django_spec_rest.dispatch import kernel_edge
+from django_spec_rest.dispatch import dispatch_kernel_spec as edge_module
 from django_spec_rest.service_specs.serializer_presenter import SerializerPresenter
 from django_spec_rest.service_specs.serializer_validator import SerializerValidator
 from tests.testapp.models import Author
@@ -256,7 +256,7 @@ class TestTheViewsHookChains:
         self, monkeypatch: pytest.MonkeyPatch, policy: UnknownArguments, status: int
     ) -> None:
         """A view's key is an argument like the client's."""
-        monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", policy)
+        monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", policy)
         view = _view(_spec(presenter=_PRESENTER), get_input_data=lambda self, request: {"x": 1})
         response = _post(view, {"name": "Ada"})
         assert response.status_code == status

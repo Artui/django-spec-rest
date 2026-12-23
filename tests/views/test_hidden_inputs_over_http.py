@@ -17,7 +17,7 @@ from django_service_specs import (
 from rest_framework.test import APIRequestFactory
 
 from django_spec_rest import SelectorRetrieveView, ServiceUpdateView
-from django_spec_rest.dispatch import kernel_edge
+from django_spec_rest.dispatch import dispatch_kernel_spec as edge_module
 from django_spec_rest.service_specs.serializer_presenter import SerializerPresenter
 from tests.testapp.models import Post
 from tests.testapp.serializers import PostSerializer
@@ -111,7 +111,7 @@ def test_the_body_s_value_for_the_key_never_fills_it(
     seen: list[Any], monkeypatch: pytest.MonkeyPatch, policy: UnknownArguments
 ) -> None:
     """The provider fills ``team``, so the body's is dropped unseen under either policy."""
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", policy)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", policy)
     post = Post.objects.create(title="p")
 
     response = _put({"team": "other-team"}, pk=post.pk, team="route-team")
@@ -176,7 +176,7 @@ def test_a_query_string_naming_view_never_stands_in_for_it(
     seen: list[Any], monkeypatch: pytest.MonkeyPatch, policy: UnknownArguments
 ) -> None:
     """``view`` is a seed and no parameter, so a client's ``?view=`` is an unknown argument."""
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", policy)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", policy)
     Post.objects.create(title="p")
 
     response = _SeedView.as_view()(factory.get("/", {"view": "forged"}))

@@ -16,7 +16,7 @@ from rest_framework.permissions import BasePermission
 from rest_framework.test import APIRequestFactory
 
 from django_spec_rest import SelectorListView, SelectorRetrieveView
-from django_spec_rest.dispatch import kernel_edge
+from django_spec_rest.dispatch import dispatch_kernel_spec as edge_module
 from django_spec_rest.service_specs.serializer_presenter import SerializerPresenter
 from tests.testapp.models import Post
 
@@ -78,7 +78,7 @@ def test_a_missing_row_beside_an_unknown_key(
     monkeypatch: pytest.MonkeyPatch, policy: UnknownArguments
 ) -> None:
     """Under ``REJECT`` the kernel checks the arguments before it looks the row up."""
-    monkeypatch.setattr(kernel_edge, "UNKNOWN_ARGUMENTS", policy)
+    monkeypatch.setattr(edge_module, "UNKNOWN_ARGUMENTS", policy)
     spec = SelectorSpec(
         kind=SelectorKind.RETRIEVE,
         selector=lambda *, pk: Post.objects.filter(pk=pk).first(),

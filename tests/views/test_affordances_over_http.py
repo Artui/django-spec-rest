@@ -108,7 +108,7 @@ def test_a_caller_the_spec_denies_the_row_learns_nothing_about_its_state() -> No
 @pytest.mark.xfail(
     strict=True,
     reason="validate_mutation_view_spec does not refuse a kernel spec's row condition with no "
-    "row at as_view(); the kernel refuses it only at dispatch. An ask on views/spec_validation.py",
+    "row at as_view(); the kernel refuses it only at dispatch. An ask on views/spec_validation/",
 )
 def test_a_row_condition_on_a_create_view_is_refused_at_as_view() -> None:
     """A create resolves no row, so a condition on one cannot be answered."""
