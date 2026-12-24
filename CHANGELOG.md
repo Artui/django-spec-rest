@@ -13,12 +13,16 @@ carries; releases up to 0.62.0 are in
 
 ### Removed
 
-- **DRF 3.14 and Django 4.2.0 are no longer supported**: the package needs `djangorestframework>=3.15.1` and `django>=4.2.1`. A request class's `__copy__` usually copies the request it wraps with `copy.copy`, which on DRF 3.14 raises `RecursionError`, and on Django 4.2.0 drops the request's `environ`, body stream and `resolver_match`.
+- **DRF 3.14 and Django 4.2.0 are no longer supported**: the package needs `djangorestframework>=3.15.1` and `django>=4.2.1`. A request class's `__copy__` usually copies the request it wraps with `copy.copy`, which on DRF 3.14 raises `RecursionError`, and on Django 4.2.0 drops the request's `environ`, body stream and `resolver_match`. 0.24.0 is the last release that supports either.
 
 ### Fixed
 
 - **A request whose class defines `__copy__` is copied by it**, so `build_offline_context` and `DRFPermissionCheck` leave the caller's request unchanged. Such a class may pass attribute writes through to another request, as the one `django-spec-agents` hands a check for a run acting as someone else does; the copy then wrote the method, the query string and the user onto the live request. A plain Django or DRF request is copied as before.
 - **`DRFPermissionCheck` asks such a request as the principal it is asked about.** The copy went on answering `user` and `auser()` with the earlier person, so a link of an `ActingFor` was refused. A permission class can also read its body, and a caller who was authenticated keeps the token and the authenticator.
+
+### Documentation
+
+- **Django 6.1 is listed as supported**, in the classifiers and the compatibility table. CI already tested it.
 
 ## [0.24.0] — 2026-12-23
 
