@@ -88,6 +88,16 @@ class TestTheCallersRequestIsLeftAlone:
         assert vars(live) == before
         assert vars(live._request) == django_before
 
+    def test_the_copy_keeps_what_the_server_gave_the_request(self) -> None:
+        live = _posted(drf=False)
+        live.resolver_match = match = object()
+
+        copied = build_offline_context(CUSTOMER, http_request=standing_in(live, CUSTOMER)).request
+
+        assert copied.resolver_match is match
+        assert copied.build_absolute_uri("/x/") == "http://testserver/x/"
+        assert copied._request.POST["title"] == "t"
+
 
 class TestTheCopyAnswersWithThePrincipal:
     """A stand-in reads its own ``user`` first, so a write to its target alone changes nothing."""
@@ -118,6 +128,16 @@ class TestTheCopyAnswersWithThePrincipal:
         put_user(request, OTHER)
 
         assert "auser" not in vars(request)
+        assert async_to_sync(request.auser)() is request.user is OTHER
+
+    def test_a_request_with_no_dict_of_its_own_takes_the_write(self) -> None:
+        class _Slotted:
+            __slots__ = ("auser", "user")
+
+        request: Any = _Slotted()
+
+        put_user(request, OTHER)
+
         assert async_to_sync(request.auser)() is request.user is OTHER
 
 
