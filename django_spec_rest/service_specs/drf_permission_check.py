@@ -247,8 +247,9 @@ def _request_as(principal: Any, request: Any) -> Any:
         clone = copy_request(request)
         clone._request = _django_copy(request._request)
         _read_through(clone, request, "data", ("_data", "_files", "_full_data"))
-        vars(clone).setdefault("_auth", None)
-        if "_authenticator" not in vars(clone):
+        if not hasattr(clone, "_auth"):
+            clone._auth = None
+        if not hasattr(clone, "_authenticator"):
             clone._authenticator, clone.authenticators = None, ()
     else:
         clone = copy.copy(request)
@@ -269,7 +270,8 @@ def _read_through(clone: Any, live: Any, name: str, kept: Sequence[str]) -> None
 
     def load() -> None:
         getattr(live, name)
-        vars(clone).update({key: vars(live)[key] for key in kept})
+        for key in kept:
+            setattr(clone, key, getattr(live, key))
 
     loader = "_load_data_and_files" if name == "data" else "_load_post_and_files"
     setattr(clone, loader, load)
