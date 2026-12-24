@@ -34,7 +34,7 @@ class _Line(serializers.Serializer):
 
 
 class _ItemErrorsAsAList(serializers.ListSerializer):
-    """Reports item errors as DRF below 3.18 does, in DRF 3.14's own loop: a list with
+    """Reports item errors as DRF below 3.18 does, in its own loop: a list with
     an empty entry for every valid item. The locked DRF never produces that shape, so
     without this the normalisation would be held only by the floor job."""
 

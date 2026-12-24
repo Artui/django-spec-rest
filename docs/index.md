@@ -55,8 +55,8 @@ needs `pip install "django-spec-rest[spectacular]"`.
 | Axis | Range |
 |---|---|
 | Python | 3.11 – 3.14 |
-| Django | 4.2, 5.0, 5.1, 5.2, 6.0 |
-| DRF | ≥ 3.14 |
+| Django | 4.2 (from 4.2.1), 5.0, 5.1, 5.2, 6.0, 6.1 |
+| DRF | ≥ 3.15.1 |
 
 CI runs the full Python × Django matrix with 100% coverage gating, minus
 the cells the upstream version-support docs already rule out (e.g. Django

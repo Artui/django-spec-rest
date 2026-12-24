@@ -4,10 +4,14 @@ from typing import Any
 
 
 def put_user(request: Any, user: Any) -> None:
-    """Make ``user`` what ``request.user`` reads, and ``request.auser()`` where Django has one."""
+    """Make ``user`` what ``user`` and ``auser()`` read, a stand-in's own answers included."""
 
     async def auser() -> Any:
         return user
 
+    django = getattr(request, "_request", request)
     request.user = user
-    getattr(request, "_request", request).auser = auser
+    django.auser = auser
+    for holder in (request, django):
+        own = getattr(holder, "__dict__", {})
+        own.update({k: v for k, v in (("user", user), ("auser", auser)) if k in own})
