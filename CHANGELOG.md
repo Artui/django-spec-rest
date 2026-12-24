@@ -11,6 +11,8 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+## [0.25.0] — 2026-12-24
+
 ### Removed
 
 - **DRF 3.14 and Django 4.2.0 are no longer supported**: the package needs `djangorestframework>=3.15.1` and `django>=4.2.1`. A request class's `__copy__` usually copies the request it wraps with `copy.copy`, which on DRF 3.14 raises `RecursionError`, and on Django 4.2.0 drops the request's `environ`, body stream and `resolver_match`. 0.24.0 is the last release that supports either.
@@ -1355,7 +1357,8 @@ lists each with what a project rewrites.
 - **The package is no longer a Django app.** It has no models, migrations,
   templates, static files or URLs, so it needs no `INSTALLED_APPS` entry.
 
-[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.24.0...HEAD
+[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/Artui/django-spec-rest/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/Artui/django-spec-rest/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/Artui/django-spec-rest/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/Artui/django-spec-rest/compare/v0.21.0...v0.22.0
