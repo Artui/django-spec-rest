@@ -181,6 +181,12 @@ jobs:
           print("BASE IMPORT OK", django.get_version())
           PY
 
+      # Importing serves no request, and the suite above runs beside extras and
+      # a dev group that can hold a dependency above its floor. So the same bare
+      # install serves requests, and the script fails on a dependency off its floor.
+      - name: Serve requests on the package installed alone, at its floors
+        run: .venv-floor/bin/python scripts/serve_at_floors.py
+
   # A release PR merged without its bump releases nothing, green: `prepare` finds
   # the old version's tag and stops. This holds the bump on the PR instead. The
   # head ref goes in through `env`, never into `run:`, as a ref name is untrusted.
