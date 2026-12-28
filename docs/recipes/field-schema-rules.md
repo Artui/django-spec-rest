@@ -110,16 +110,24 @@ class InvoiceOut(serializers.Serializer):
 - **`@extend_schema_field` wins over the return hint.** It may name a field or
   a serializer, whose nested fields and markings are read too, an
   `OpenApiTypes` member, a Python type or a raw schema. The hint is read with
-  or without drf-spectacular installed.
+  or without drf-spectacular installed, and a wrapper that states its own is
+  read by that one.
 - **A return hint is read as a dataclass field's is**: a scalar, a `Literal`, an
   `Enum`, a dataclass, a `dict`, a `list` of any of these, and any of them or
-  `None`.
+  `None`. A tuple typed by position, such as `tuple[int, str]`, states no
+  element type, at any depth.
+- **Two `OpenApiTypes` members state less than drf-spectacular maps them to**,
+  to match what is sent: `DECIMAL` states no type, since a `Decimal` may leave
+  as a string and a float leaves as a number, and `DURATION` is a `string` with
+  no format.
 - **A raw schema keeps what JSON Schema spells the same**, and `nullable`. The
   rest is left out: a `$ref`, which names a component of the document, a
   `oneOf`, an `example`.
 - **An annotation that cannot be read states no type**, as no annotation does,
-  and never raises: a name that cannot be imported at run time, a union of two
-  types, a `NamedTuple`.
+  and does not raise: a name that cannot be imported at run time, a union of two
+  types, a `NamedTuple`. A marking written bare (`style={MARKING: "hidden"}`) on
+  a serializer the annotation reaches is no such case: it raises
+  `ImproperlyConfigured`, as it does anywhere else, rather than send the value.
 - **A rule wins**, whether it names `SerializerMethodField` or a subclass of it.
   Write one for a subclass whose `to_representation` changes what the method
   returned, which its annotation does not say. A rule also types the field class

@@ -33,6 +33,7 @@ from django_spec_rest.service_specs.utils import (
     registered_fragment,
     serializer_context,
     shared_json_type,
+    untype_positions,
     writes_iso_duration,
 )
 from django_spec_rest.types.field_marking import MARKING
@@ -67,6 +68,10 @@ class _Shape:
     items: str | Output | None = None
     items_nullable: bool = False
     choices: tuple[tuple[Any, str], ...] | None = None
+
+
+class _BareMarking(ImproperlyConfigured):
+    """A marking the author wrote bare: the one refusal reading an annotation lets through."""
 
 
 class SerializerPresenter(Presenter):
@@ -386,6 +391,8 @@ def _output_field(
     project_registry: bool,
 ) -> OutputField:
     """One rendered field as an ``OutputField``."""
+    if serializers.SerializerMethodField in path:
+        untype_positions(field, serializer=serializer)
     declared = _declared(field, path=path, registry=registry, project_registry=project_registry)
     label = declared.pop("label", None)
     return OutputField(
@@ -436,6 +443,7 @@ def _annotated(
     project_registry: bool,
 ) -> dict[str, Any] | None:
     """What ``field``'s method is annotated to return, or ``None``: reading it runs project code."""
+    path = (*path, serializers.SerializerMethodField)
     try:
         annotation = method_annotation(getattr(field.parent, field.method_name))
         if isinstance(annotation, dict):
@@ -449,6 +457,8 @@ def _annotated(
                 annotation, path=path, registry=registry, project_registry=project_registry
             )
         return _declared(hinted_field(annotation), path=path, registry=None, project_registry=False)
+    except _BareMarking:
+        raise
     except Exception:
         return None
 
@@ -544,7 +554,7 @@ def _marking(
     """The field's ``FieldMarking``, or ``None``."""
     style: dict[Any, Any] = field.style or {}
     if MARKING in style and not isinstance(style[MARKING], FieldMarking):
-        raise ImproperlyConfigured(
+        raise _BareMarking(
             f"{type(serializer).__name__}.{name}: style[{MARKING!r}] is {style[MARKING]!r}, "
             "not a FieldMarking. Use FieldMarking.handle() / .hidden() / .label(); a bare "
             "value here is silently ignored."

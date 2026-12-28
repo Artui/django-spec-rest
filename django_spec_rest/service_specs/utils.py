@@ -5,7 +5,7 @@ import inspect
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from contextvars import ContextVar
 from types import UnionType
-from typing import Any, Union, get_args, get_origin
+from typing import Any, Final, Union, get_args, get_origin
 
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import Choices, QuerySet
@@ -24,7 +24,6 @@ from rest_framework import ISO_8601, relations, serializers
 from rest_framework.settings import api_settings
 from rest_framework_dataclasses.fields import EnumField
 from rest_framework_dataclasses.serializers import DataclassSerializer
-from rest_framework_dataclasses.typing_utils import get_resolved_type_hints
 
 from django_spec_rest.service_specs.base_serializer_context import base_serializer_context
 from django_spec_rest.service_specs.build_offline_context import build_offline_context
@@ -107,8 +106,8 @@ def bind_serializer(declaration: Any, **kwargs: Any) -> serializers.Serializer:
 
 def hinted_field(hint: Any) -> serializers.Field:
     """The field a dataclass reads ``hint`` by, less what it says that a raw value does not keep."""
-    holder = dataclasses.make_dataclass("Hinted", [("value", hint)])
-    field: Any = bind_serializer(holder).fields["value"]
+    holder = bind_serializer(dataclasses.make_dataclass("Hinted", [("value", hint)]))
+    field: Any = holder.fields["value"]
     if isinstance(field, EnumField):
         members = field.enum_class
         field.choices = (
@@ -116,14 +115,23 @@ def hinted_field(hint: Any) -> serializers.Field:
             if issubclass(members, Choices)
             else [(member.value, member.value) for member in members]
         )
-    if _is_fixed_tuple(get_resolved_type_hints(holder)["value"]):
-        field.child = serializers.ListField.child
+    untype_positions(field, serializer=holder)
     return field
 
 
+def untype_positions(field: Any, *, serializer: serializers.Serializer) -> None:
+    """Drop the one element type DRF reads off a positional tuple, for a value no field renders."""
+    if not isinstance(serializer, DataclassSerializer):
+        return
+    if field.field_name in serializer._declared_fields:
+        return
+    if _is_fixed_tuple(serializer.dataclass_definition.field_types.get(field.source)):
+        field.child = serializers.ListField.child
+
+
 def _is_fixed_tuple(hint: Any) -> bool:
-    """Whether ``hint`` is a tuple with a type per position, or that or ``None``."""
-    if get_origin(hint) in (Union, UnionType):
+    """Whether ``hint`` is a tuple with a type per position, or that or ``None``, or ``Final``."""
+    if get_origin(hint) in (Union, UnionType, Final):
         return any(_is_fixed_tuple(arm) for arm in get_args(hint))
     return get_origin(hint) is tuple and get_args(hint)[1:] != (Ellipsis,)
 

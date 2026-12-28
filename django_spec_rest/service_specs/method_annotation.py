@@ -33,6 +33,10 @@ _SPELLED_ALIKE: Final = frozenset(
     }
 )
 
+# The ``OpenApiTypes`` members drf-spectacular maps narrower than what is sent: a ``Decimal``
+# may leave as a string and a float as a number, and a ``timedelta`` is not ISO 8601 over HTTP.
+_WIDENED: Final[Mapping[str, dict[str, str]]] = {"DECIMAL": {}, "DURATION": {"type": "string"}}
+
 
 def method_annotation(method: Callable[..., Any]) -> Any:
     """What ``method`` declares it returns: drf-spectacular's override (unimported) or its hint."""
@@ -42,15 +46,23 @@ def method_annotation(method: Callable[..., Any]) -> Any:
     annotation = override or _return_hint(method)
     if isinstance(annotation, Enum):
         plumbing = importlib.import_module("drf_spectacular.plumbing")
-        annotation = plumbing.get_openapi_type_mapping().get(annotation)
+        mapped = plumbing.get_openapi_type_mapping().get(annotation)
+        annotation = _WIDENED.get(annotation.name, mapped)
     return _keywords(annotation) if isinstance(annotation, dict) else annotation
 
 
 def _return_hint(method: Callable[..., Any]) -> Any:
     """The return hint alone: a parameter's may name what only a type checker imports."""
-    function: Any = inspect.unwrap(method)
+    function: Any = inspect.unwrap(method, stop=_states_its_own_return)
     returned = SimpleNamespace(__annotations__={"return": function.__annotations__["return"]})
     return get_type_hints(returned, globalns=function.__globals__)["return"]
+
+
+def _states_its_own_return(wrapper: Any) -> bool:
+    """Whether its return hint is no copy of the wrapped one, which 3.14 rebuilds equal."""
+    own = getattr(wrapper, "__annotations__", {})
+    wrapped = getattr(wrapper.__wrapped__, "__annotations__", {})
+    return "return" in own and own["return"] != wrapped.get("return")
 
 
 def _keywords(schema: Mapping[str, Any]) -> dict[str, Any]:
