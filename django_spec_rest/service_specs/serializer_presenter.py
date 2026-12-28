@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import dataclasses
 from collections.abc import Callable, Generator, Mapping, Sequence
 from contextlib import contextmanager
@@ -21,11 +22,13 @@ from rest_framework.fields import empty as _drf_empty
 
 from django_spec_rest.service_specs.base_serializer_context import base_serializer_context
 from django_spec_rest.service_specs.drf_invalid_arguments import DRFInvalidArguments
+from django_spec_rest.service_specs.method_annotation import method_annotation
 from django_spec_rest.service_specs.renderable_serializer_class import (
     renderable_serializer_class,
 )
 from django_spec_rest.service_specs.utils import (
     MAX_SERIALIZER_APPEARANCES,
+    hinted_field,
     output_view_layers,
     registered_fragment,
     serializer_context,
@@ -77,10 +80,12 @@ class SerializerPresenter(Presenter):
       formats. A nested serializer is an object carrying its own ``Output``; a
       ``many=True`` serializer, and a ``ListField`` whose child is one, is an
       array of that ``Output``; a ``MultipleChoiceField`` is an array of its
-      choices. A field DRF gives no type, a
-      ``SerializerMethodField`` or a ``JSONField`` say, is declared ``any``,
-      so a schema describes it with no ``type`` rather than as a string it may
-      not be.
+      choices. A ``SerializerMethodField`` is what its method is annotated to
+      return: the type drf-spectacular's ``@extend_schema_field`` names, else
+      the return hint. A field DRF gives no type, a ``JSONField`` or a method
+      with no annotation that can be read say, is declared ``any``, so a
+      schema describes it with no ``type`` rather than as a string it may not
+      be.
     - **Label**: the author's, when one was written. DRF derives ``Vat id`` from
       ``vat_id`` when none was, and that is ``None`` here: a derived label
       says nothing the name does not.
@@ -381,30 +386,71 @@ def _output_field(
     project_registry: bool,
 ) -> OutputField:
     """One rendered field as an ``OutputField``."""
-    fragment = registered_fragment(field, registry, project_registry=project_registry)
-    if fragment is not None:
-        declared = fragment_keywords(fragment, output=True)
-        declared.update(
-            nullable=field.allow_null or declared.get("nullable", False),
-            label=_declared_label(name, field) or declared.get("label"),
-            always_present=_always_rendered(field),
-            marking=_marking(field, serializer=serializer, name=name),
-        )
-        return OutputField(name, declared.pop("type"), **declared)
-    shape = _shape(field, path=path, registry=registry, project_registry=project_registry)
+    declared = _declared(field, path=path, registry=registry, project_registry=project_registry)
+    label = declared.pop("label", None)
     return OutputField(
         name,
-        shape.type or "any",
-        format=shape.format,
-        nullable=field.allow_null,
-        label=_declared_label(name, field),
-        choices=shape.choices,
+        declared.pop("type"),
+        label=_declared_label(name, field) or label,
         always_present=_always_rendered(field),
         marking=_marking(field, serializer=serializer, name=name),
-        fields=shape.fields,
-        items=shape.items,
-        items_nullable=shape.items_nullable,
+        **declared,
     )
+
+
+def _declared(
+    field: serializers.Field,
+    *,
+    path: tuple[type, ...],
+    registry: JsonSchemaRegistry | None,
+    project_registry: bool,
+) -> dict[str, Any]:
+    """The keywords of an ``OutputField`` that say what ``field`` holds: a rule's, else its own."""
+    fragment = registered_fragment(field, registry, project_registry=project_registry)
+    declared: dict[str, Any] | None = None
+    if fragment is not None:
+        declared = fragment_keywords(fragment, output=True)
+    elif isinstance(field, serializers.SerializerMethodField):
+        declared = _annotated(
+            field, path=path, registry=registry, project_registry=project_registry
+        )
+    if declared is None:
+        shape = _shape(field, path=path, registry=registry, project_registry=project_registry)
+        declared = {
+            "type": shape.type or "any",
+            "format": shape.format,
+            "choices": shape.choices,
+            "fields": shape.fields,
+            "items": shape.items,
+            "items_nullable": shape.items_nullable,
+        }
+    declared["nullable"] = field.allow_null or declared.get("nullable", False)
+    return declared
+
+
+def _annotated(
+    field: serializers.SerializerMethodField,
+    *,
+    path: tuple[type, ...],
+    registry: JsonSchemaRegistry | None,
+    project_registry: bool,
+) -> dict[str, Any] | None:
+    """What ``field``'s method is annotated to return, or ``None``: reading it runs project code."""
+    try:
+        annotation = method_annotation(getattr(field.parent, field.method_name))
+        if isinstance(annotation, dict):
+            return annotation
+        if isinstance(annotation, type) and issubclass(annotation, serializers.Field):
+            annotation = annotation()
+        if isinstance(annotation, serializers.Field):
+            annotation = copy.deepcopy(annotation)
+            annotation.parent = field.parent
+            return _declared(
+                annotation, path=path, registry=registry, project_registry=project_registry
+            )
+        return _declared(hinted_field(annotation), path=path, registry=None, project_registry=False)
+    except Exception:
+        return None
 
 
 def _none_always_present(output: Output) -> Output:

@@ -141,12 +141,12 @@ def test_a_field_with_no_json_type_is_declared_any() -> None:
         computed = serializers.SerializerMethodField()
         blob = serializers.JSONField()
 
-        def get_computed(self, obj: Any) -> int:
+        def get_computed(self, obj):
             return 1
 
     output = SerializerPresenter(_Untyped).output()
 
-    # A computed value or a JSON column may hold any type.
+    # A computed value with no annotation or a JSON column may hold any type.
     assert [(f.name, f.type) for f in output] == [("computed", "any"), ("blob", "any")]
 
 
