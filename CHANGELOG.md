@@ -11,6 +11,10 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+### Security
+
+- **`DRFPermissionCheck` fills its `route_reads` on a carried `offline_view()` too.** They were filled only on the view the check builds, and ignored without a word when the call carried a stand-in view. A permission class that treats a missing capture as unscoped then admitted a caller it refuses when no view is carried. The names missing from the view's `kwargs` now come from the call's arguments, on a copy. A value the server put on the view wins, and a real DRF view is asked as it is. Check a call that carries a stand-in view and was refused for a missing capture: it may now be admitted.
+
 ## [0.25.0] — 2026-12-24
 
 ### Removed

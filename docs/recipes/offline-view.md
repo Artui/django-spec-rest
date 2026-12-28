@@ -75,13 +75,17 @@ class ClubToolset(SpecToolset):
 
 ## What reads it
 
-- **`DRFPermissionCheck`** asks its classes against this view as it is, so
-  `view.kwargs["club_pk"]` is the header's value. A carried view is never
-  refilled from `route_reads`; that fill is for the view the check builds
-  itself. The request it asks is the offline one built for the principal over
+- **`DRFPermissionCheck`** asks its classes against this view, so
+  `view.kwargs["club_pk"]` is the header's value. A name the check declares in
+  `route_reads` and the view's `kwargs` do not hold is filled from the call's
+  arguments, on a copy the classes are asked against. A name the view holds
+  keeps the server's value, `None` included, so an argument never replaces it.
+  A real DRF view is asked as it is. The request it asks is the offline one built for the principal over
   the call's request, as described under
   [DRF permission classes](permissions.md#off-http).
-- **A provider declaring `view`** is handed the same object the check asked.
+- **A provider declaring `view`** is handed the seed's own object: the one the
+  check asked, unless `route_reads` filled a copy. The provider reads no
+  filled name, since the call's arguments reach it as arguments.
 - **Over REST** nothing changes: the route's own view is the call's, and the
   seed is not registered there.
 

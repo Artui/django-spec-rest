@@ -59,9 +59,9 @@ def offline_view(
 
     Registered under ``view``, the value is the call's view at every stage: a
     [`DRFPermissionCheck`][django_spec_rest.service_specs.drf_permission_check.DRFPermissionCheck]
-    asks its classes against it as it is (its ``kwargs`` are not refilled from
-    ``route_reads``), and a provider declaring ``view`` is handed the same
-    object. A seed resolver sees no other seed, so ``kwargs`` may declare only
+    asks its classes against it, or against a copy holding the ``route_reads``
+    its ``kwargs`` lack, and a provider declaring ``view`` is handed the view
+    itself. A seed resolver sees no other seed, so ``kwargs`` may declare only
     ``user`` and ``request``.
 
     Raises:

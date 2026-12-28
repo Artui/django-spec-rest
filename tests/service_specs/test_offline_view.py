@@ -7,7 +7,15 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpRequest
 from django.test import RequestFactory
-from django_service_specs import NotPermitted, PoolSeeds, ServiceSpec, Unrestricted, dispatch
+from django_service_specs import (
+    NotPermitted,
+    Parameter,
+    Parameters,
+    PoolSeeds,
+    ServiceSpec,
+    Unrestricted,
+    dispatch,
+)
 from rest_framework.permissions import BasePermission
 
 from django_spec_rest import offline_view
@@ -69,16 +77,22 @@ def _request(club: str) -> HttpRequest:
     return RequestFactory().get("/mcp/", HTTP_X_CLUB=club)
 
 
-def _mcp_mount(user: User, request: HttpRequest | None, spec: Any = SPEC) -> Any:
+def _mcp_mount(user: User, request: HttpRequest | None, spec: Any = SPEC, **arguments: Any) -> Any:
     seeds = PoolSeeds().extend(view=VIEW)
     context = {"request": request, "action": "club_name"}
-    return dispatch(spec, principal=user, arguments={}, pool_seeds=seeds, call_context=context)
+    return dispatch(
+        spec, principal=user, arguments=arguments, pool_seeds=seeds, call_context=context
+    )
 
 
-def _agents_mount(user: User, request: HttpRequest | None, spec: Any = SPEC) -> Any:
+def _agents_mount(
+    user: User, request: HttpRequest | None, spec: Any = SPEC, **arguments: Any
+) -> Any:
     context = {"request": request, "view": None, "action": "club_name"}
     seeds = PoolSeeds().extend(request=lambda: context["request"], view=VIEW)
-    return dispatch(spec, principal=user, arguments={}, pool_seeds=seeds, call_context=context)
+    return dispatch(
+        spec, principal=user, arguments=arguments, pool_seeds=seeds, call_context=context
+    )
 
 
 MOUNTS = pytest.mark.parametrize("mount", [_mcp_mount, _agents_mount], ids=["mcp", "agents"])
@@ -182,3 +196,28 @@ def test_a_name_with_a_default_or_a_catch_all_is_accepted() -> None:
     user = User.objects.create(username="u")
     view = offline_view(kwargs=lambda *args, tenant="t", **pool: {"tenant": tenant})
     assert view(user=user).kwargs == {"tenant": "t"}
+
+
+class _InProjectSeven(BasePermission):
+    """Admits project 7, and treats a route that captured no project as unscoped."""
+
+    def has_permission(self, request: Any, view: Any) -> bool:
+        return view.kwargs.get("project_pk") in (None, 7)
+
+
+def _project_name(*, project_pk: int) -> str:
+    return f"project {project_pk}"
+
+
+@MOUNTS
+def test_an_argument_named_in_route_reads_scopes_the_check_beside_a_seeded_view(mount: Any) -> None:
+    spec = ServiceSpec(
+        service=_project_name,
+        reads=Parameters.of(Parameter("project_pk", "integer", required=True)),
+        permissions=(DRFPermissionCheck([_InProjectSeven], route_reads=["project_pk"]),),
+    )
+    user = User.objects.create(username="someone")
+
+    assert mount(user, None, spec, project_pk=7).value == "project 7"
+    with pytest.raises(NotPermitted):
+        mount(user, None, spec, project_pk=8)
