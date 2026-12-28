@@ -1,22 +1,28 @@
 from __future__ import annotations
 
 import inspect
-from typing import Any, NamedTuple, TypeVar
+from typing import Any, NamedTuple
 from weakref import WeakKeyDictionary
 
 from django.core.exceptions import ImproperlyConfigured
-from django_service_specs.specs.selector_spec import SelectorSpec as KernelSelectorSpec
-from django_service_specs.specs.service_spec import ServiceSpec as KernelServiceSpec
 from drf_spectacular.drainage import set_override
 from drf_spectacular.extensions import OpenApiSerializerExtension
 from drf_spectacular.plumbing import ResolvedComponent, get_class, is_patched_serializer
 from drf_spectacular.settings import spectacular_settings
 from rest_framework import status as drf_status
 
+from django_spec_rest.openapi._served import served
 from django_spec_rest.openapi.not_authenticated_serializer import NotAuthenticatedSerializer
 from django_spec_rest.openapi.permission_denied_serializer import PermissionDeniedSerializer
+from django_spec_rest.openapi.resolve_selector_spec import (
+    resolve_selector_spec as resolve_selector_spec,
+)
+from django_spec_rest.openapi.resolve_service_spec import (
+    resolve_service_spec as resolve_service_spec,
+)
 from django_spec_rest.types.discriminated_action import DiscriminatedAction
-from django_spec_rest.views.utils import resolve_action_spec_entry
+
+# The two resolvers are imported to keep this older path to them; the package exports them.
 
 # One body, never a list: under ENABLE_LIST_MECHANICS_ON_NON_2XX a paginated
 # view's 403 or 401 would be wrapped as ``Paginated<Name>List``, and the
@@ -203,44 +209,6 @@ class _NotAuthenticatedExtension(_ReservedBodyExtension):
     target_class = NotAuthenticatedSerializer
 
 
-_Served = TypeVar("_Served")
-
-
-def resolve_service_spec(
-    view: Any,
-) -> KernelServiceSpec | None:
-    """Return the ``ServiceSpec`` driving ``view``'s current request, if any."""
-    return _served(view, KernelServiceSpec, "_service_spec")
-
-
 def resolve_discriminated_action(view: Any) -> DiscriminatedAction | None:
     """Return the ``DiscriminatedAction`` serving ``view``'s current request, if any."""
-    return _served(view, DiscriminatedAction, "_service_spec")
-
-
-def resolve_selector_spec(view: Any) -> KernelSelectorSpec | None:
-    """Return the ``SelectorSpec`` driving ``view``'s current read, if any."""
-    return _served(view, KernelSelectorSpec, "_selector_spec")
-
-
-def _served(view: Any, kind: type[_Served], stamp: str) -> _Served | None:
-    """What ``view`` serves as a ``kind``: its ``spec``, its ``stamp``, or ``action_specs``."""
-    spec = getattr(view, "spec", None)
-    if isinstance(spec, kind):
-        return spec
-
-    action_name = getattr(view, "action", None)
-    if action_name is None:
-        return None
-
-    handler = getattr(view, action_name, None)
-    action_spec = getattr(handler, stamp, None)
-    if isinstance(action_spec, kind):
-        return action_spec
-
-    action_specs = getattr(view, "action_specs", None)
-    if action_specs is not None:
-        entry = resolve_action_spec_entry(action_specs, action_name)
-        if isinstance(entry, kind):
-            return entry
-    return None
+    return served(view, DiscriminatedAction, "_service_spec")

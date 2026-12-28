@@ -4,6 +4,10 @@
 
 ::: django_spec_rest.openapi.service_auto_schema.ServiceAutoSchema
 
+::: django_spec_rest.openapi.resolve_service_spec.resolve_service_spec
+
+::: django_spec_rest.openapi.resolve_selector_spec.resolve_selector_spec
+
 ::: django_spec_rest.openapi.reserved_components_hook.reserved_components_hook
 
 ::: django_spec_rest.openapi.service_error_serializer.ServiceErrorSerializer

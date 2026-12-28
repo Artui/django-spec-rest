@@ -15,6 +15,12 @@ carries; releases up to 0.62.0 are in
 
 - **`DRFPermissionCheck` fills its `route_reads` on a carried `offline_view()` too.** They were filled only on the view the check builds, and ignored without a word when the call carried a stand-in view. A permission class that treats a missing capture as unscoped then admitted a caller it refuses when no view is carried. The names missing from the view's `kwargs` now come from the call's arguments, on a copy. A value the server put on the view wins, and a real DRF view is asked as it is. Check a call that carries a stand-in view and was refused for a missing capture: it may now be admitted.
 
+### Added
+
+- **`enable_openapi(schema_class=...)` sets a project's own schema class** on every view class the package has, in place of `ServiceAutoSchema`, and still installs the hook that keeps the reserved component names. It takes a subclass of `ServiceAutoSchema`; anything else is refused with `ImproperlyConfigured` and nothing is set. The last call wins, so a later `enable_openapi()` with no class puts `ServiceAutoSchema` back.
+- **`ServiceAutoSchema.documents_caller_refusals(spec)`** answers whether an operation documents the 403 and 401 of its spec's checks, as `documents_service_error` does for the 422. A subclass that returns `False` leaves out both statuses and the components of their bodies. By default they are documented where they were.
+- **`resolve_service_spec` and `resolve_selector_spec` are exported from `django_spec_rest.openapi`**, for a schema subclass to read the spec that serves its `self.view`.
+
 ## [0.25.0] — 2026-12-24
 
 ### Removed

@@ -54,6 +54,8 @@ from django_spec_rest.openapi._field_rules import FieldRules
 from django_spec_rest.openapi._lowered_for_the_document import lowered_for_the_document
 from django_spec_rest.openapi.not_authenticated_serializer import NotAuthenticatedSerializer
 from django_spec_rest.openapi.permission_denied_serializer import PermissionDeniedSerializer
+from django_spec_rest.openapi.resolve_selector_spec import resolve_selector_spec
+from django_spec_rest.openapi.resolve_service_spec import resolve_service_spec
 from django_spec_rest.openapi.service_error_metadata_key import SERVICE_ERROR_METADATA_KEY
 from django_spec_rest.openapi.service_error_serializer import (
     ServiceErrorSerializer,
@@ -71,8 +73,6 @@ from django_spec_rest.openapi.utils import (
     name_taken,
     place,
     resolve_discriminated_action,
-    resolve_selector_spec,
-    resolve_service_spec,
     serializer_named,
 )
 from django_spec_rest.service_specs.kernel_spec_variant import kernel_spec_variant
@@ -157,7 +157,8 @@ class ServiceAutoSchema(AutoSchema):
       who cannot act are both answered 403 with a ``detail``. A ``401`` beside
       it where the view's first authenticator sends a ``WWW-Authenticate``:
       DRF answers such a check's denial of a caller nobody authenticated 401
-      there, and 403 where the authenticator sends none (``_caller_refusals``).
+      there, and 403 where the authenticator sends none
+      (``documents_caller_refusals``).
     - **A** ``DiscriminatedAction`` **is one request component**,
       ``{View}_{action}_Request``, an ``anyOf`` over the body of each variant
       that takes one (``_discriminated_request_body``), and its responses are
@@ -518,10 +519,26 @@ class ServiceAutoSchema(AutoSchema):
             )
         return declared
 
+    def documents_caller_refusals(self, spec: KernelServiceSpec | KernelSelectorSpec) -> bool:
+        """Whether this operation documents the ``403`` and ``401`` a caller is refused with.
+
+        Where ``spec``, the one the route serves, declares a permission check
+        that may refuse: any but ``Unrestricted``. The ``401`` is documented
+        beside the ``403`` only where the view's first authenticator sends a
+        challenge, whatever this answers.
+
+        A project's subclass may override it to answer for many operations at
+        once (none, every one, or a predicate over ``spec``, ``self.view`` and
+        ``self.method``). Answering ``False`` leaves out both statuses and the
+        components of their bodies; it changes the document, not what the edge
+        answers. An ``@extend_schema(responses={403: ...})`` documents one on
+        one view whatever this answers.
+        """
+        return not all(isinstance(check, Unrestricted) for check in spec.permissions or ())
+
     def _caller_refusals(self, spec: KernelServiceSpec | KernelSelectorSpec) -> dict[int, Any]:
         """The ``403`` a spec's checks refuse with, and the ``401`` DRF asks to sign in."""
-        checks = spec.permissions or ()
-        if all(isinstance(check, Unrestricted) for check in checks):
+        if not self.documents_caller_refusals(spec):
             return {}
         refusals: dict[int, Any] = {
             403: OpenApiResponse(

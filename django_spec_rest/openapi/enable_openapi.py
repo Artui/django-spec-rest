@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from typing import Any, cast
 
+from django.core.exceptions import ImproperlyConfigured
 
-def enable_openapi() -> None:
-    """Set
-    [`ServiceAutoSchema`][django_spec_rest.openapi.service_auto_schema.ServiceAutoSchema]
+
+def enable_openapi(schema_class: type[Any] | None = None) -> None:
+    """Set ``schema_class``, by default
+    [`ServiceAutoSchema`][django_spec_rest.openapi.service_auto_schema.ServiceAutoSchema],
     as the schema on every library view class.
 
     Call once from ``AppConfig.ready()`` (or anywhere after Django apps are
@@ -24,7 +26,14 @@ def enable_openapi() -> None:
     ``django_spec_rest.openapi`` does not require it, and only
     this call brings in the schema-generator code.
 
-    User subclasses inherit ``schema = ServiceAutoSchema()`` automatically;
+    ``schema_class`` is a project's own subclass of ``ServiceAutoSchema``.
+    Anything else is refused with ``ImproperlyConfigured`` before anything is
+    set: a class that is no subclass reads no spec, so every library view
+    would lose the contract this call is for. The last call wins: each sets
+    its class on every library view class, so one with no ``schema_class``
+    puts ``ServiceAutoSchema`` back.
+
+    User subclasses inherit that ``schema`` automatically;
     classes that set ``schema = ...`` explicitly keep their own choice. A
     project's ``GenericViewSet`` composed of the mixins inherits it only where
     a mixin comes before ``GenericViewSet`` in its bases, since DRF's
@@ -32,9 +41,10 @@ def enable_openapi() -> None:
     (test_the_documented_setup's
     test_a_mixin_listed_first_documents_its_spec_with_no_schema_of_its_own).
 
-    Where a mixin does come first, its ``ServiceAutoSchema`` also wins over a
-    project's ``DEFAULT_SCHEMA_CLASS``, even a subclass of it; setting
-    ``schema = ProjectSchema()`` on the class keeps the subclass
+    Where a mixin does come first, its schema also wins over a project's
+    ``DEFAULT_SCHEMA_CLASS``, even a subclass of ``ServiceAutoSchema``: pass
+    that subclass as ``schema_class``, or set ``schema = ProjectSchema()`` on
+    the one class
     (test_the_documented_setup's
     test_a_mixin_listed_first_overrides_a_project_s_default_schema_class).
 
@@ -76,6 +86,13 @@ def enable_openapi() -> None:
     from django_spec_rest.viewsets.service_update_mixin import ServiceUpdateMixin
     from django_spec_rest.viewsets.service_viewset import ServiceViewSet
 
+    if schema_class is None:
+        schema_class = ServiceAutoSchema
+    if not isinstance(schema_class, type) or not issubclass(schema_class, ServiceAutoSchema):
+        raise ImproperlyConfigured(
+            "enable_openapi(schema_class=...) takes a subclass of ServiceAutoSchema; "
+            f"got {schema_class!r}."
+        )
     classes = cast(
         "tuple[type[Any], ...]",
         (
@@ -94,7 +111,7 @@ def enable_openapi() -> None:
         ),
     )
     for view_cls in classes:
-        view_cls.schema = ServiceAutoSchema()
+        view_cls.schema = schema_class()
     hooks = spectacular_settings.POSTPROCESSING_HOOKS
     if reserved_components_hook not in hooks:
         hooks.insert(0, reserved_components_hook)
