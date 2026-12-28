@@ -14,6 +14,7 @@ from django_service_specs import (
     PoolSeeds,
     dispatch,
     spec_input_schema,
+    spec_output_schema,
 )
 from drf_spectacular.generators import SchemaGenerator
 from drf_spectacular.settings import patched_settings
@@ -23,6 +24,7 @@ from rest_framework.test import APITestCase
 
 from invoices.models import Invoice
 from invoices.views import (
+    CODED_SPEC,
     CREATE_SPEC,
     CUSTOMER_DESK_PAIR,
     CUSTOMER_DESK_VIEW,
@@ -637,6 +639,11 @@ class FieldSchemaRuleTests(APITestCase):
 
     def test_a_seat_opted_out_documents_the_field_by_its_class(self) -> None:
         self.assertEqual(self._code("PlainCodedInvoice")["type"], "integer")
+
+    def test_a_method_field_is_its_return_hint_where_no_rule_names_it(self) -> None:
+        schema = spec_output_schema(CODED_SPEC)
+
+        self.assertIn("'rank': {'type': ['integer', 'null']}", str(schema))
 
 
 class AListHookTests(APITestCase):

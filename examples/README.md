@@ -41,7 +41,7 @@ The tests assert, one class each:
 | `ALenientJsonBodyTests` | `POST /invoice-imports/` taking `5` for the string `POST /invoices/` refuses, its refusals in DRF's words, and `CREATE_SPEC`'s input schema typed all the same |
 | `ANullForAFileTests` | `PATCH /invoices/<pk>/receipt/` with a JSON `null` clearing the file the invoice holds |
 | `ANullForADataclassFileTests` | `PUT /invoices/<pk>/receipt-change/` over a dataclass body: a JSON `null` clearing the file, a key left out keeping it |
-| `FieldSchemaRuleTests` | The project's rule typing `InvoiceCodeField` a `string` in the document, and a seat with `project_registry=False` documenting it by its class (`integer`) |
+| `FieldSchemaRuleTests` | The project's rule typing `InvoiceCodeField` a `string` in the document, and a seat with `project_registry=False` documenting it by its class (`integer`); `get_rank`'s return hint typing the method field in the spec's output schema |
 | `AListHookTests` | `get_list_output_serializer_context(page)` handing every row of `GET /coded-invoices/` its rank, and the action with no hook of its own getting none |
 | `ASeedTheViewSetRegistersTests` | The send spec's condition reading `sending_paused`, the seed `InvoiceViewSet.pool_seeds` registers: a 409 carrying its `code` while sending is paused, the invoice sent otherwise; the viewset mounted without it refused at `as_view()`, naming the seed |
 | `ImpersonationTests` | A member of staff sending `X-Act-As` listing the customer's own invoices on `/my-invoices/`; a customer trying it refused by the policy; the create spec, which sets `allow_impersonation=False`, answering 403 and left out of OPTIONS, and running for the customer; an unknown username refused as a known one is |

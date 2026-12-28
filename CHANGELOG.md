@@ -22,6 +22,10 @@ carries; releases up to 0.62.0 are in
 - **`resolve_service_spec` and `resolve_selector_spec` are exported from `django_spec_rest.openapi`**, for a schema subclass to read the spec that serves its `self.view`.
 - **`offline_pair`, the stand-in `request` and `view` as one pair of seeds.** Two seeds written apart hand a spec two requests, so what a permission class sets on `request` is missing from `view.request`. `offline_pair(kwargs=..., action=None)` takes what `offline_view` takes and returns `{"request": ..., "view": ...}`, for `PoolSeeds().extend(**pair)` on django-spec-mcp and for `call_seeds` on django-spec-agents. In one call `request is view.request`, and `kwargs` is asked once. The pair is kept in the call's own `call_context`, so no other call reads it. A callable declaring `request` is then handed that DRF `Request` rather than the Django one.
 
+### Changed
+
+- **A `SerializerMethodField` is described by its method's annotation**, where it was `{}` in a spec's output schema, a tool's `outputSchema` among them. `SerializerPresenter` reads what drf-spectacular's `@extend_schema_field` was given (a field, a serializer, an `OpenApiTypes` member, a Python type or a raw schema), else the return hint, which needs no drf-spectacular. A rule in a field schema registry still wins, and an annotation that cannot be read stays `{}`. A serializer the decorator names brings its markings, so a nested field it marks hidden is now left out of what an agent is sent. **Check your annotations**: a wrong one now advertises a wrong `outputSchema`, and a client that validates against it may refuse a valid result. Correct the annotation, or type the field with [a rule](https://artui.github.io/django-spec-rest/recipes/field-schema-rules/).
+
 ## [0.25.0] — 2026-12-24
 
 ### Removed
