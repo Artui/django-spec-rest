@@ -25,7 +25,7 @@ shared by several transports) is the
 - **[A stand-in view for MCP and agents](offline-view.md)**: `offline_view`, one
   seed that gives DRF permission classes and view-reading providers the
   `view.kwargs` a route would have captured, on django-spec-mcp and
-  django-spec-agents alike.
+  django-spec-agents alike, and `offline_pair`, which seeds the request with it.
 - **[Link affordances to their routes](affordance-links.md)**: `link_routes`,
   and the `href` and `method` each affordance entry gains.
 - **[Field schema rules](field-schema-rules.md)**: the project's
