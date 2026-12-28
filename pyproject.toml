@@ -135,7 +135,7 @@ dev = [
     "django-filter>=23.1",
     # The recipe serving one spec on a viewset and on a spec-html page tests
     # both mounts; nothing in the package imports it.
-    "django-spec-html>=0.15.0",
+    "django-spec-html>=0.20.0",
 ]
 docs = [
     "mkdocs>=1.6.1",

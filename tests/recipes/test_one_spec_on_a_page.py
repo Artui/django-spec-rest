@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 from django.contrib.auth.models import User
-from django.core.exceptions import ImproperlyConfigured, PermissionDenied
+from django.core.exceptions import PermissionDenied
 from django.test import RequestFactory
 from django_service_specs import (
     DEFAULT_POOL_SEEDS,
@@ -142,9 +142,7 @@ def test_a_class_on_a_page_is_asked_a_drf_copy_of_the_request_and_the_page(metho
         validator=FormValidator(PostForm),
         permissions=(DRFPermissionCheck([_Recording]),),
     )
-    page = SpecFormView.as_view(
-        spec=spec, pool_seeds=SEEDS, route_kwargs={"club_pk": None}, success_url="/posts/"
-    )
+    page = SpecFormView.as_view(spec=spec, pool_seeds=SEEDS, success_url="/posts/")
     club, user = _club(), User.objects.create(username="ana")
     factory = RequestFactory()
     raw = (
@@ -167,17 +165,6 @@ def test_a_class_on_a_page_is_asked_a_drf_copy_of_the_request_and_the_page(metho
     assert request.META is raw.META and request.session is raw.session
     assert isinstance(view, SpecFormView) and view.kwargs == {"club_pk": club.pk}
     assert not hasattr(view, "action")
-
-
-def test_the_page_refuses_a_capture_the_spec_does_not_declare() -> None:
-    """Why ``route_kwargs`` drops ``club_pk`` on the page, where the viewset drops it unasked."""
-    page = SpecFormView.as_view(
-        spec=ClubPostViewSet.action_specs["create"], pool_seeds=SEEDS, success_url="/p/"
-    )
-    with pytest.raises(
-        ImproperlyConfigured, match="captures club_pk, which the spec does not declare"
-    ):
-        _on_page(page, _club(), User.objects.create(username="ana"))
 
 
 class _RecordingCheck(PermissionCheck):
@@ -214,7 +201,7 @@ def test_a_provider_calling_a_viewset_method_fails_on_the_page() -> None:
         permissions=(DRFPermissionCheck([]),),
         kwargs=scoped,
     )
-    page = SpecFormView.as_view(spec=spec, route_kwargs={"club_pk": None}, success_url="/p/")
+    page = SpecFormView.as_view(spec=spec, success_url="/p/")
     with pytest.raises(AttributeError, match="filter_queryset"):
         _on_page(page, _club(), User.objects.create(username="ana"))
 
@@ -224,7 +211,6 @@ def test_a_seed_resolver_calling_a_viewset_method_fails_on_the_page() -> None:
     page = SpecFormView.as_view(
         spec=ClubPostViewSet.action_specs["create"],
         pool_seeds=seeds,
-        route_kwargs={"club_pk": None},
         success_url="/p/",
     )
     with pytest.raises(AttributeError, match="get_queryset"):
