@@ -110,8 +110,10 @@ class InvoiceOut(serializers.Serializer):
 - **`@extend_schema_field` wins over the return hint.** It may name a field or
   a serializer, whose nested fields and markings are read too, an
   `OpenApiTypes` member, a Python type or a raw schema. The hint is read with
-  or without drf-spectacular installed, and a wrapper that states its own is
-  read by that one.
+  or without drf-spectacular installed. A decorator's wrapper is read by its own
+  hint only where one is set after `functools.wraps`, which replaces the
+  wrapper's annotations with the wrapped method's; otherwise the method's hint
+  is the one read.
 - **A return hint is read as a dataclass field's is**: a scalar, a `Literal`, an
   `Enum`, a dataclass, a `dict`, a `list` of any of these, and any of them or
   `None`. A tuple typed by position, such as `tuple[int, str]`, states no

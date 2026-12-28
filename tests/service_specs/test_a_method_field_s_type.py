@@ -10,7 +10,7 @@ import sys
 import typing
 import uuid
 from collections.abc import Callable
-from typing import Any, Literal, NamedTuple
+from typing import Any, ClassVar, Literal, NamedTuple
 
 import jsonschema
 import pytest
@@ -272,6 +272,21 @@ def test_a_dataclass_serializer_an_override_names_states_no_element_type(
     override: Any, value: Any
 ) -> None:
     jsonschema.validate(value, _schema(_annotated(override)))
+
+
+def test_a_field_is_untyped_by_the_attribute_it_reads_not_by_its_name() -> None:
+    @dataclasses.dataclass
+    class Renamed:
+        v: tuple[int, str]
+        shown: list[int]
+
+    class RenamedSerializer(DataclassSerializer):
+        class Meta:
+            dataclass = Renamed
+            fields = ("shown",)
+            extra_kwargs: ClassVar = {"shown": {"source": "v"}}
+
+    jsonschema.validate({"shown": [1, "a"]}, _schema(_annotated(RenamedSerializer)))
 
 
 def test_a_field_a_dataclass_serializer_declares_is_its_author_s_claim() -> None:
