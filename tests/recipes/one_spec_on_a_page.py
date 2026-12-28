@@ -53,7 +53,6 @@ class ClubPostViewSet(ServiceViewSet):
 add_post_page = SpecFormView.as_view(
     spec=ADD_POST,
     pool_seeds=SEEDS,
-    route_kwargs={"club_pk": None},
     success_url="/posts/",
 )
 # --8<-- [end:mounts]
@@ -91,7 +90,6 @@ class OwnerPostPage(ClubRouteMixin, SpecFormView):
 owner_post_page = OwnerPostPage.as_view(
     spec=OWNER_ADDS_POST,
     pool_seeds=SEEDS,
-    route_kwargs={"club_pk": None},
     success_url="/posts/",
 )
 # --8<-- [end:bridge]
@@ -131,6 +129,5 @@ add_club_post_page = SpecFormView.as_view(
 bare_owner_page = SpecFormView.as_view(
     spec=OWNER_ADDS_POST,
     pool_seeds=SEEDS,
-    route_kwargs={"club_pk": None},
     success_url="/posts/",
 )

@@ -37,11 +37,11 @@ urlpatterns = [
 ]
 ```
 
-`route_kwargs={"club_pk": None}` is needed only on the page. The viewset
-ignores a route capture that the spec does not declare. `SpecFormView` raises
-`ImproperlyConfigured` for one, because it reads every URL kwarg as an
-argument. The mapping tells it to drop the capture. A spec that declares the
-capture as a read needs no mapping ([below](#the-transport-neutral-way)).
+The spec does not declare `club_pk`, so neither mount passes it to the service.
+The capture stays on `view.kwargs`, where the permission class reads it. A spec
+that needs the value declares it as a read ([below](#the-transport-neutral-way)).
+The page behaves this way from django-spec-html 0.20.0; earlier releases raise
+`ImproperlyConfigured` for an undeclared capture.
 
 ## What a call carries on a page
 
@@ -101,7 +101,7 @@ A spec that reads nothing from a DRF view needs no mixin:
 
 - **Route captures are declared reads.** `reads=Parameters.of(Parameter("club_pk", ...))`
   fills the parameter from the route on both mounts, so the service receives
-  `club_pk`. The page then needs no `route_kwargs`.
+  `club_pk`.
 - **The scope is a pool seed registered on both mounts.** The resolver declares
   `request`: `DEFAULT_POOL_SEEDS.extend(club=lambda *, request: request.club)`.
   On the viewset, `request` is DRF's `Request`, which hands attribute reads
