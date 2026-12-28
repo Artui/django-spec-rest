@@ -469,6 +469,17 @@ class OpenAPISchemaTests(APITestCase):
         self.assertEqual(self._body_component("/staff-invoices/", "get", "401"), "NotAuthenticated")
         self.assertEqual(self._body_component("/staff-invoices/", "get", "403"), "PermissionDenied")
 
+    def test_the_project_s_schema_class_leaves_a_customer_s_refusals_out(self) -> None:
+        # ``MyInvoiceViewSet`` checks its caller behind the same challenge as ``/staff-invoices/``.
+        operation = self.schema["paths"]["/my-invoices/"]["get"]
+        self.assertIn("200", operation["responses"])
+        self.assertFalse({"401", "403"} & set(operation["responses"]))
+
+    def test_the_project_s_schema_class_tags_an_operation_by_its_spec(self) -> None:
+        operations = self.schema["paths"]["/invoices/"]
+        self.assertEqual(operations["get"]["tags"], ["invoices", "reads"])
+        self.assertEqual(operations["post"]["tags"], ["invoices", "writes"])
+
     def test_a_route_guarded_by_a_kernel_check_documents_its_401_and_403(self) -> None:
         # The route's answers are ``AKernelCheckRefusedTests``'.
         self.assertEqual(

@@ -10,5 +10,6 @@ class InvoicesConfig(AppConfig):
     def ready(self) -> None:
         # REST_FRAMEWORK's classes load with this import and may import models: not at the top.
         from django_spec_rest.openapi import enable_openapi  # noqa: PLC0415 - loads DRF's views
+        from invoices.api_schema import InvoicesSchema  # noqa: PLC0415 - loads DRF's views
 
-        enable_openapi()
+        enable_openapi(schema_class=InvoicesSchema)
