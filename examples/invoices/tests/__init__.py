@@ -24,8 +24,10 @@ from rest_framework.test import APITestCase
 from invoices.models import Invoice
 from invoices.views import (
     CREATE_SPEC,
+    CUSTOMER_DESK_PAIR,
     CUSTOMER_DESK_VIEW,
     CUSTOMER_INVOICES_SPEC,
+    DESK_INVOICES_SPEC,
     LIST_SPEC,
     SEEDS,
     SEND_SPEC,
@@ -336,6 +338,19 @@ class AStandInViewOffRestTests(APITestCase):
             self._call("Globex")
 
         self.assertEqual(refused.exception.stage, "caller")
+
+    def test_what_a_check_leaves_on_the_request_is_read_off_the_view(self) -> None:
+        request = RequestFactory().get("/mcp/", HTTP_X_CUSTOMER="Acme")
+
+        result = dispatch(
+            DESK_INVOICES_SPEC,
+            principal=self.user,
+            arguments={},
+            pool_seeds=PoolSeeds().extend(**CUSTOMER_DESK_PAIR),
+            call_context={"request": request, "action": "desk_invoices"},
+        )
+
+        self.assertEqual([invoice.pk for invoice in result.value], [self.ours.pk])
 
 
 class AnAnonymousCallerRefusedTests(APITestCase):

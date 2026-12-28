@@ -31,6 +31,7 @@ from django_spec_rest import (
     ServiceCreateView,
     ServiceUpdateView,
     ServiceViewSet,
+    offline_pair,
     offline_view,
     selector_action,
     service_action,
@@ -264,6 +265,31 @@ CUSTOMER_INVOICES_SPEC = SelectorSpec(
     selector=invoices_of,
     kwargs=_customer_of,
     permissions=(DRFPermissionCheck([IsDeskCustomer]),),
+    presenter=PRESENTER,
+)
+
+
+class FindsTheDesk(BasePermission):
+    """Admits the desk's own customer, and leaves whose desk it is on the request."""
+
+    def has_permission(self, request: Any, view: Any) -> bool:
+        request.desk = view.kwargs.get("customer")
+        return request.user.username == request.desk
+
+
+def _desk_found(view: Any) -> _Customer:
+    return {"customer": view.request.desk}
+
+
+# The check writes on ``request`` and the provider reads it off ``view.request``,
+# which are one object on a DRF view. Off REST the two seeds of a pair are too.
+CUSTOMER_DESK_PAIR = offline_pair(kwargs=_desk)
+
+DESK_INVOICES_SPEC = SelectorSpec(
+    kind=SelectorKind.LIST,
+    selector=invoices_of,
+    kwargs=_desk_found,
+    permissions=(DRFPermissionCheck([FindsTheDesk]),),
     presenter=PRESENTER,
 )
 

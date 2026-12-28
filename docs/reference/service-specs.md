@@ -5,8 +5,8 @@ and its `permissions`. This page is the adapters that fill them, the DRF
 refusal classes the kernel's refusals become, and the helpers a caller off
 HTTP uses to give a serializer the context it reads.
 
-Of these, only `base_serializer_context`, `build_offline_context`, `offline_view` and
-`renderable_serializer_class` are exported from the package root; import each from
+Of these, only `base_serializer_context`, `build_offline_context`, `offline_pair`,
+`offline_view` and `renderable_serializer_class` are exported from the package root; import each from
 its leaf module:
 
 ```python
@@ -69,5 +69,7 @@ first authenticator's challenge, or 403 where it sends none. A service's own
 ::: django_spec_rest.service_specs.build_offline_context.build_offline_context
 
 ::: django_spec_rest.service_specs.offline_view.offline_view
+
+::: django_spec_rest.service_specs.offline_pair.offline_pair
 
 ::: django_spec_rest.service_specs.renderable_serializer_class.renderable_serializer_class
