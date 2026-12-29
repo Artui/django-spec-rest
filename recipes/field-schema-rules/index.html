@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -31,10 +31,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -829,6 +829,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-method-field-needs-no-rule-when-its-method-says-its-type" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A method field needs no rule when its method says its type
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-a-rule-can-state" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1169,6 +1180,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-method-field-needs-no-rule-when-its-method-says-its-type" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A method field needs no rule when its method says its type
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-a-rule-can-state" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1279,6 +1301,59 @@ serializer.</p>
 </span></code></pre></div>
 <p>The variant of a spec one request dispatches (a <code>PATCH</code>'s partial copy, a form
 body's lenient one) keeps the seat's registry and its opt-out.</p>
+<h2 id="a-method-field-needs-no-rule-when-its-method-says-its-type">A method field needs no rule when its method says its type<a class="headerlink" href="#a-method-field-needs-no-rule-when-its-method-says-its-type" title="Permanent link">&para;</a></h2>
+<p>A <code>SerializerMethodField</code> has no type of its own. Where no rule names its class,
+<code>SerializerPresenter</code> reads the method's annotation, so a tool's <code>outputSchema</code>
+says what the OpenAPI document says:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">drf_spectacular.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">extend_schema_field</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">InvoiceOut</span><span class="p">(</span><span class="n">serializers</span><span class="o">.</span><span class="n">Serializer</span><span class="p">):</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">total</span> <span class="o">=</span> <span class="n">serializers</span><span class="o">.</span><span class="n">SerializerMethodField</span><span class="p">()</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">paid</span> <span class="o">=</span> <span class="n">serializers</span><span class="o">.</span><span class="n">SerializerMethodField</span><span class="p">()</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="n">link</span> <span class="o">=</span> <span class="n">serializers</span><span class="o">.</span><span class="n">SerializerMethodField</span><span class="p">()</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">get_total</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">invoice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>    <span class="nd">@extend_schema_field</span><span class="p">(</span><span class="n">serializers</span><span class="o">.</span><span class="n">BooleanField</span><span class="p">)</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">get_paid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">invoice</span><span class="p">):</span> <span class="o">...</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>    <span class="nd">@extend_schema_field</span><span class="p">({</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span> <span class="s2">&quot;maxLength&quot;</span><span class="p">:</span> <span class="mi">200</span><span class="p">})</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">get_link</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">invoice</span><span class="p">):</span> <span class="o">...</span>
+</span></code></pre></div>
+<ul>
+<li><strong><code>@extend_schema_field</code> wins over the return hint.</strong> It may name a field or
+  a serializer, whose nested fields and markings are read too, an
+  <code>OpenApiTypes</code> member, a Python type or a raw schema. The hint is read with
+  or without drf-spectacular installed. A decorator's wrapper is read by its own
+  hint only where one is set after <code>functools.wraps</code>, which replaces the
+  wrapper's annotations with the wrapped method's; otherwise the method's hint
+  is the one read.</li>
+<li><strong>A return hint is read as a dataclass field's is</strong>: a scalar, a <code>Literal</code>, an
+  <code>Enum</code>, a dataclass, a <code>dict</code>, a <code>list</code> of any of these, and any of them or
+  <code>None</code>. A tuple typed by position, such as <code>tuple[int, str]</code>, states no
+  element type, at any depth.</li>
+<li><strong>Two <code>OpenApiTypes</code> members state less than drf-spectacular maps them to</strong>,
+  to match what is sent: <code>DECIMAL</code> states no type, since a <code>Decimal</code> may leave
+  as a string and a float leaves as a number, and <code>DURATION</code> is a <code>string</code> with
+  no format.</li>
+<li><strong>A raw schema keeps what JSON Schema spells the same</strong>, and <code>nullable</code>. The
+  rest is left out: a <code>$ref</code>, which names a component of the document, a
+  <code>oneOf</code>, an <code>example</code>.</li>
+<li><strong>An annotation that cannot be read states no type</strong>, as no annotation does,
+  and does not raise: a name that cannot be imported at run time, a union of two
+  types, a <code>NamedTuple</code>. A marking written bare (<code>style={MARKING: "hidden"}</code>) on
+  a serializer the annotation reaches is no such case: it raises
+  <code>ImproperlyConfigured</code>, as it does anywhere else, rather than send the value.</li>
+<li><strong>A rule wins</strong>, whether it names <code>SerializerMethodField</code> or a subclass of it.
+  Write one for a subclass whose <code>to_representation</code> changes what the method
+  returned, which its annotation does not say. A rule also types the field class
+  <code>@extend_schema_field</code> names, and never a value that only a hint describes.</li>
+</ul>
+<p>The annotation is a claim, not a check: nothing compares it with what the
+method returns. A method annotated <code>-&gt; int</code> that returns <code>"12"</code> advertises an
+<code>integer</code>, and a client that validates against <code>outputSchema</code> may refuse the
+result.</p>
 <h2 id="what-a-rule-can-state">What a rule can state<a class="headerlink" href="#what-a-rule-can-state" title="Permanent link">&para;</a></h2>
 <p>A fragment becomes the field's <code>Parameter</code> or <code>OutputField</code> through the kernel's
 <a class="autorefs autorefs-external" href="https://artui.github.io/django-service-specs/reference/#django_service_specs.schema.fragment_keywords.fragment_keywords"><code>fragment_keywords</code></a>:
@@ -1372,10 +1447,10 @@ subclass to document both.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.expand", "navigation.indexes", "navigation.top", "search.highlight", "search.share", "search.suggest", "content.code.copy", "content.code.annotate", "content.action.edit", "toc.follow"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.expand", "navigation.indexes", "navigation.top", "search.highlight", "search.share", "search.suggest", "content.code.copy", "content.code.annotate", "content.action.edit", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

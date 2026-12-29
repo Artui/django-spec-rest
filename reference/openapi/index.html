@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -29,10 +29,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -53,7 +53,7 @@
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1103,8 +1103,41 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#django_spec_rest.openapi.service_auto_schema.ServiceAutoSchema.documents_caller_refusals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        documents_caller_refusals
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_spec_rest.openapi.resolve_service_spec.resolve_service_spec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        resolve_service_spec
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_spec_rest.openapi.resolve_selector_spec.resolve_selector_spec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        resolve_selector_spec
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1294,8 +1327,41 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#django_spec_rest.openapi.service_auto_schema.ServiceAutoSchema.documents_caller_refusals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        documents_caller_refusals
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_spec_rest.openapi.resolve_service_spec.resolve_service_spec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        resolve_service_spec
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_spec_rest.openapi.resolve_selector_spec.resolve_selector_spec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        resolve_selector_spec
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1434,13 +1500,13 @@
 
 
 <a href="#django_spec_rest.openapi.enable_openapi.enable_openapi" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">enable_openapi</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">enable_openapi</span><span class="p">(</span><span class="n">schema_class</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>Set
-<a class="autorefs autorefs-internal" title="ServiceAutoSchema" href="#django_spec_rest.openapi.service_auto_schema.ServiceAutoSchema"><code>ServiceAutoSchema</code></a>
+        <p>Set <code>schema_class</code>, by default
+<a class="autorefs autorefs-internal" title="ServiceAutoSchema" href="#django_spec_rest.openapi.service_auto_schema.ServiceAutoSchema"><code>ServiceAutoSchema</code></a>,
 as the schema on every library view class.</p>
 <p>Call once from <code>AppConfig.ready()</code> (or anywhere after Django apps are
 loaded) to make <code>drf-spectacular</code> see a spec's request bodies, response
@@ -1457,16 +1523,23 @@ bodies, success statuses, and 422 contracts, a kernel <code>ServiceSpec</code> o
 dependency: importing
 <code>django_spec_rest.openapi</code> does not require it, and only
 this call brings in the schema-generator code.</p>
-<p>User subclasses inherit <code>schema = ServiceAutoSchema()</code> automatically;
+<p><code>schema_class</code> is a project's own subclass of <code>ServiceAutoSchema</code>.
+Anything else is refused with <code>ImproperlyConfigured</code> before anything is
+set: a class that is no subclass reads no spec, so every library view
+would lose the contract this call is for. The last call wins: each sets
+its class on every library view class, so one with no <code>schema_class</code>
+puts <code>ServiceAutoSchema</code> back.</p>
+<p>User subclasses inherit that <code>schema</code> automatically;
 classes that set <code>schema = ...</code> explicitly keep their own choice. A
 project's <code>GenericViewSet</code> composed of the mixins inherits it only where
 a mixin comes before <code>GenericViewSet</code> in its bases, since DRF's
 <code>APIView</code> carries a <code>schema</code> of its own
 (test_the_documented_setup's
 test_a_mixin_listed_first_documents_its_spec_with_no_schema_of_its_own).</p>
-<p>Where a mixin does come first, its <code>ServiceAutoSchema</code> also wins over a
-project's <code>DEFAULT_SCHEMA_CLASS</code>, even a subclass of it; setting
-<code>schema = ProjectSchema()</code> on the class keeps the subclass
+<p>Where a mixin does come first, its schema also wins over a project's
+<code>DEFAULT_SCHEMA_CLASS</code>, even a subclass of <code>ServiceAutoSchema</code>: pass
+that subclass as <code>schema_class</code>, or set <code>schema = ProjectSchema()</code> on
+the one class
 (test_the_documented_setup's
 test_a_mixin_listed_first_overrides_a_project_s_default_schema_class).</p>
 <p>It also inserts
@@ -1569,7 +1642,8 @@ action mixins, and <code>@service_action</code> / <code>@selector_action</code>:
   who cannot act are both answered 403 with a <code>detail</code>. A <code>401</code> beside
   it where the view's first authenticator sends a <code>WWW-Authenticate</code>:
   DRF answers such a check's denial of a caller nobody authenticated 401
-  there, and 403 where the authenticator sends none (<code>_caller_refusals</code>).</li>
+  there, and 403 where the authenticator sends none
+  (<code>documents_caller_refusals</code>).</li>
 <li><strong>A</strong> <code>DiscriminatedAction</code> <strong>is one request component</strong>,
   <code>{View}_{action}_Request</code>, an <code>anyOf</code> over the body of each variant
   that takes one (<code>_discriminated_request_body</code>), and its responses are
@@ -1683,9 +1757,90 @@ documents it on one view whatever this answers.</p>
 
 </div>
 
+<div class="doc doc-object doc-function">
+
+
+<h3 id="django_spec_rest.openapi.service_auto_schema.ServiceAutoSchema.documents_caller_refusals" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">documents_caller_refusals</span>
+
+
+<a href="#django_spec_rest.openapi.service_auto_schema.ServiceAutoSchema.documents_caller_refusals" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">documents_caller_refusals</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">ServiceSpec</span> <span class="o">|</span> <span class="n">SelectorSpec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether this operation documents the <code>403</code> and <code>401</code> a caller is refused with.</p>
+<p>Where <code>spec</code>, the one the route serves, declares a permission check
+that may refuse: any but <code>Unrestricted</code>. The <code>401</code> is documented
+beside the <code>403</code> only where the view's first authenticator sends a
+challenge, whatever this answers.</p>
+<p>A project's subclass may override it to answer for many operations at
+once (none, every one, or a predicate over <code>spec</code>, <code>self.view</code> and
+<code>self.method</code>). Answering <code>False</code> leaves out both statuses and the
+components of their bodies; it changes the document, not what the edge
+answers. An <code>@extend_schema(responses={403: ...})</code> documents one on
+one view whatever this answers.</p>
+
+
+    </div>
+
+</div>
+
 
 
   </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="django_spec_rest.openapi.resolve_service_spec.resolve_service_spec" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">resolve_service_spec</span>
+
+
+<a href="#django_spec_rest.openapi.resolve_service_spec.resolve_service_spec" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">resolve_service_spec</span><span class="p">(</span><span class="n">view</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">KernelServiceSpec</span> <span class="o">|</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The <code>ServiceSpec</code> serving <code>view</code>'s current write, or <code>None</code> where none does.</p>
+<p>For a subclass of
+<a class="autorefs autorefs-internal" title="ServiceAutoSchema" href="#django_spec_rest.openapi.service_auto_schema.ServiceAutoSchema"><code>ServiceAutoSchema</code></a>,
+which asks it of its own <code>self.view</code>: a standalone view's <code>spec</code>, the
+<code>@service_action</code> the current action is decorated with, or its
+<code>action_specs</code> entry.
+A <code>DiscriminatedAction</code> is no one spec, so it answers <code>None</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="django_spec_rest.openapi.resolve_selector_spec.resolve_selector_spec" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">resolve_selector_spec</span>
+
+
+<a href="#django_spec_rest.openapi.resolve_selector_spec.resolve_selector_spec" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">resolve_selector_spec</span><span class="p">(</span><span class="n">view</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">KernelSelectorSpec</span> <span class="o">|</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The <code>SelectorSpec</code> serving <code>view</code>'s current read, or <code>None</code> where none does.</p>
+<p>For a subclass of
+<a class="autorefs autorefs-internal" title="ServiceAutoSchema" href="#django_spec_rest.openapi.service_auto_schema.ServiceAutoSchema"><code>ServiceAutoSchema</code></a>,
+which asks it of its own <code>self.view</code>: a standalone view's <code>spec</code>, the
+<code>@selector_action</code> the current action is decorated with, or its
+<code>action_specs</code> entry.</p>
+
 
     </div>
 
@@ -2153,10 +2308,10 @@ moves by putting the flag in its <code>metadata</code>. The value is <code>True<
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.expand", "navigation.indexes", "navigation.top", "search.highlight", "search.share", "search.suggest", "content.code.copy", "content.code.annotate", "content.action.edit", "toc.follow"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.expand", "navigation.indexes", "navigation.top", "search.highlight", "search.share", "search.suggest", "content.code.copy", "content.code.annotate", "content.action.edit", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

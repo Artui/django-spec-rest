@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -31,10 +31,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1448,6 +1448,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_spec_rest.service_specs.offline_pair.offline_pair" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        offline_pair
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#django_spec_rest.service_specs.renderable_serializer_class.renderable_serializer_class" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2000,6 +2011,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_spec_rest.service_specs.offline_pair.offline_pair" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        offline_pair
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#django_spec_rest.service_specs.renderable_serializer_class.renderable_serializer_class" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2040,8 +2062,8 @@
 and its <code>permissions</code>. This page is the adapters that fill them, the DRF
 refusal classes the kernel's refusals become, and the helpers a caller off
 HTTP uses to give a serializer the context it reads.</p>
-<p>Of these, only <code>base_serializer_context</code>, <code>build_offline_context</code>, <code>offline_view</code> and
-<code>renderable_serializer_class</code> are exported from the package root; import each from
+<p>Of these, only <code>base_serializer_context</code>, <code>build_offline_context</code>, <code>offline_pair</code>,
+<code>offline_view</code> and <code>renderable_serializer_class</code> are exported from the package root; import each from
 its leaf module:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">django_spec_rest.service_specs.drf_permission_check</span><span class="w"> </span><span class="kn">import</span> <span class="n">DRFPermissionCheck</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">django_spec_rest.service_specs.serializer_presenter</span><span class="w"> </span><span class="kn">import</span> <span class="n">SerializerPresenter</span>
@@ -2437,10 +2459,12 @@ checks judge the rows left.</p>
   formats. A nested serializer is an object carrying its own <code>Output</code>; a
   <code>many=True</code> serializer, and a <code>ListField</code> whose child is one, is an
   array of that <code>Output</code>; a <code>MultipleChoiceField</code> is an array of its
-  choices. A field DRF gives no type, a
-  <code>SerializerMethodField</code> or a <code>JSONField</code> say, is declared <code>any</code>,
-  so a schema describes it with no <code>type</code> rather than as a string it may
-  not be.</li>
+  choices. A <code>SerializerMethodField</code> is what its method is annotated to
+  return: the type drf-spectacular's <code>@extend_schema_field</code> names, else
+  the return hint. A field DRF gives no type, a <code>JSONField</code> or a method
+  with no annotation that can be read say, is declared <code>any</code>, so a
+  schema describes it with no <code>type</code> rather than as a string it may not
+  be.</li>
 <li><strong>Label</strong>: the author's, when one was written. DRF derives <code>Vat id</code> from
   <code>vat_id</code> when none was, and that is <code>None</code> here: a derived label
   says nothing the name does not.</li>
@@ -2716,8 +2740,19 @@ call that puts either in its context does: a transport running the
 kernel's <code>dispatch</code> carries the request a run arrived on, or a role
 view built for the operation, that way. Each is the seed, else the
 context's entry, and <code>None</code> in either place is no value. A carried
-view, or DRF <code>Request</code>, is asked as it is, with nothing filled onto it,
-where its user is the principal asked about. Where it is another, as for each
+view, or DRF <code>Request</code>, is asked as it is where its user is the principal
+asked about, with one exception: a carried
+<a class="autorefs autorefs-internal" title="OfflineServiceView
+
+
+  
+      dataclass
+  " href="../types/#django_spec_rest.types.offline_service_view.OfflineServiceView"><code>OfflineServiceView</code></a>,
+such as an <a class="autorefs autorefs-internal" title="offline_view" href="#django_spec_rest.service_specs.offline_view.offline_view"><code>offline_view</code></a>
+seed's, stands for a route no URLconf captured, so the <code>route_reads</code> its
+<code>kwargs</code> do not hold are filled from the call's arguments, on a copy. A name
+it holds keeps its value, <code>None</code> included, and a view of any other class is
+never filled. Where the user is another, as for each
 other link of an
 <a class="autorefs autorefs-external" href="https://artui.github.io/django-service-specs/reference/#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>, the
 classes are asked against copies whose <code>request.user</code> and
@@ -4032,10 +4067,13 @@ and the session read as on HTTP), else over an offline one; its
 for every call.</p>
 <p>Registered under <code>view</code>, the value is the call's view at every stage: a
 <a class="autorefs autorefs-internal" title="DRFPermissionCheck" href="#django_spec_rest.service_specs.drf_permission_check.DRFPermissionCheck"><code>DRFPermissionCheck</code></a>
-asks its classes against it as it is (its <code>kwargs</code> are not refilled from
-<code>route_reads</code>), and a provider declaring <code>view</code> is handed the same
-object. A seed resolver sees no other seed, so <code>kwargs</code> may declare only
-<code>user</code> and <code>request</code>.</p>
+asks its classes against it, or against a copy holding the <code>route_reads</code>
+its <code>kwargs</code> lack, and a provider declaring <code>view</code> is handed the view
+itself. A seed resolver sees no other seed, so <code>kwargs</code> may declare only
+<code>user</code> and <code>request</code>, and a <code>request</code> seed written beside this one is
+not <code>view.request</code>:
+<a class="autorefs autorefs-internal" title="offline_pair" href="#django_spec_rest.service_specs.offline_pair.offline_pair"><code>offline_pair</code></a>
+seeds the two as one.</p>
 
 
 <p><span class="doc-section-title">Raises:</span></p>
@@ -4056,6 +4094,78 @@ object. A seed resolver sees no other seed, so <code>kwargs</code> may declare o
                 <p><code>kwargs</code> is async, or declares a parameter
 without a default other than <code>user</code> and <code>request</code>, which no
 call could fill.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="django_spec_rest.service_specs.offline_pair.offline_pair" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">offline_pair</span>
+
+
+<a href="#django_spec_rest.service_specs.offline_pair.offline_pair" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">offline_pair</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">action</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Seed resolvers for <code>request</code> and <code>view</code> that share one stand-in per call.</p>
+<p><a class="autorefs autorefs-internal" title="offline_view" href="#django_spec_rest.service_specs.offline_view.offline_view"><code>offline_view</code></a>
+seeds the view alone. A <code>request</code> seed written beside it is another
+object, since a resolver sees no other seed, so what a permission sets on
+<code>request</code> is missing from <code>view.request</code>. These two resolvers hand out
+one build, so <code>request is view.request</code>, as in a DRF view:</p>
+<div class="language-text highlight"><pre><span></span><code>PAIR = offline_pair(kwargs=club)
+
+# django-spec-mcp: pool seeds of the mount
+pool_seeds = PoolSeeds().extend(**PAIR)
+
+# django-spec-agents: call seeds of the toolset
+def call_seeds(self, *, ctx, tool_name):
+    return PAIR
+</code></pre></div>
+<p><code>kwargs</code> and <code>action</code> are <code>offline_view</code>'s, and are refused as it
+refuses them. The view is the one it builds, and the request is that
+view's: a DRF <code>Request</code> over a copy of the call's, in place of the
+Django one a callable declaring <code>request</code> is handed otherwise.</p>
+<p><strong>A call is its</strong> <code>call_context</code> <strong>dict</strong>, by identity, as the kernel
+binds a call's seeds to one. The pair is kept in that dict under a private
+key, so every pool of the call reads one pair, <code>kwargs</code> is asked once,
+and the pair goes when the dict does. A copy of the dict is another call,
+and so is the same dict under another principal, request or action. Hand
+each call a dict of its own, as both mounts do: two calls given the same
+dict and the same principal read one pair. A resolver called with no
+<code>call_context</code> builds its own.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ImproperlyConfigured">ImproperlyConfigured</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>kwargs</code> is async, or declares a parameter
+without a default other than <code>user</code> and <code>request</code>.</p>
               </div>
             </td>
           </tr>
@@ -4170,10 +4280,10 @@ that renders through a serializer-shaped factory without ever deriving one.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.expand", "navigation.indexes", "navigation.top", "search.highlight", "search.share", "search.suggest", "content.code.copy", "content.code.annotate", "content.action.edit", "toc.follow"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.expand", "navigation.indexes", "navigation.top", "search.highlight", "search.share", "search.suggest", "content.code.copy", "content.code.annotate", "content.action.edit", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
