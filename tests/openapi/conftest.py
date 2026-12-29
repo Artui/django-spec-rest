@@ -22,7 +22,7 @@ from django_spec_rest import (
 from tests import documented_settings
 
 # The classes ``enable_openapi()`` sets its schema on.
-_ENABLED = (
+ENABLED = (
     ServiceCreateView,
     ServiceUpdateView,
     ServiceDeleteView,
@@ -41,12 +41,15 @@ _ENABLED = (
 @pytest.fixture
 def documented_setup() -> Iterator[None]:
     """The setup ``docs/openapi.md`` gives a project, before ``enable_openapi()`` runs."""
-    saved = {cls: vars(cls)["schema"] for cls in _ENABLED if "schema" in vars(cls)}
+    saved = {cls: vars(cls)["schema"] for cls in ENABLED if "schema" in vars(cls)}
     for cls in saved:
         del cls.schema
     try:
         with override_settings(REST_FRAMEWORK=documented_settings.REST_FRAMEWORK):
             yield
     finally:
-        for cls, schema in saved.items():
-            cls.schema = schema
+        for cls in ENABLED:
+            if cls in saved:
+                cls.schema = saved[cls]
+            elif "schema" in vars(cls):
+                del cls.schema

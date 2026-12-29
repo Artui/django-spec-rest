@@ -35,9 +35,11 @@ from django_spec_rest.service_specs.drf_permission_check_denied import DRFPermis
 from django_spec_rest.service_specs.drf_permission_check_not_authenticated import (
     DRFPermissionCheckNotAuthenticated,
 )
+from django_spec_rest.types.offline_service_view import OfflineServiceView
 from tests.testapp.models import Post
 
 _SEEN: list[dict[str, Any]] = []
+_READS = ("project_pk", "pk")
 _PK = Parameters.of(Parameter("pk", "integer", required=True))
 
 
@@ -276,6 +278,10 @@ def _real_pair(name: str) -> tuple[Any, Any]:
     return request, SimpleNamespace(request=request, kwargs={}, action=name)
 
 
+def _offline_view(**kwargs: Any) -> OfflineServiceView:
+    return build_offline_context(AnonymousUser(), action="role", kwargs=kwargs).view
+
+
 class TestTheCallsRequestAndView:
     """The request and view the call's context carries, before an offline pair."""
 
@@ -445,6 +451,80 @@ class TestTheCallsRequestAndView:
         assert not isinstance(request, HttpRequest)
         assert request.user is principal
         assert view is carried_view
+
+
+class _UnscopedMeansAllow(BasePermission):
+    """Admits project 7, and any call whose route captured no project."""
+
+    def has_permission(self, request: Any, view: Any) -> bool:
+        return view.kwargs.get("project_pk") in (None, 7)
+
+    def has_object_permission(self, request: Any, view: Any, obj: Any) -> bool:
+        return self.has_permission(request, view)
+
+
+class TestACarriedOfflineViewIsFilledFromRouteReads:
+    """``route_reads`` reaches a carried stand-in view as it does the one the check builds."""
+
+    def _ask(
+        self, permission: type[BasePermission], arguments: dict[str, Any] | None, **context: Any
+    ) -> None:
+        spec = ServiceSpec(service=_create, permissions=_check(permission, route_reads=_READS))
+        authorize(spec, AnonymousUser(), arguments=arguments, call_context=context)
+
+    @pytest.mark.parametrize("carries", [False, True], ids=["no-view", "offline-view"])
+    def test_a_class_admitting_an_unscoped_call_refuses_the_other_project(
+        self, carries: bool
+    ) -> None:
+        context = {"view": _offline_view()} if carries else {}
+
+        self._ask(_UnscopedMeansAllow, {"project_pk": 7}, **context)
+        with pytest.raises(DRFNotPermitted):
+            self._ask(_UnscopedMeansAllow, {"project_pk": 8}, **context)
+
+    def test_the_object_check_reads_the_same_captures(self) -> None:
+        check = DRFPermissionCheck([_UnscopedMeansAllow], route_reads=_READS)
+
+        with pytest.raises(DRFNotPermitted):
+            check.has_object_permission(
+                AnonymousUser(), None, Post(), arguments={"project_pk": 8}, view=_offline_view()
+            )
+
+    def test_a_value_on_the_carried_view_wins_and_the_view_is_not_changed(self) -> None:
+        _ASKED.clear()
+        view = _offline_view(project_pk=None, club_pk=3)
+
+        self._ask(_Pairs, {"project_pk": 8, "pk": 4, "title": "t"}, request=view.request, view=view)
+
+        request, asked = _asked()
+        assert asked.kwargs == {"project_pk": None, "club_pk": 3, "pk": 4}
+        assert (asked.action, asked.request, request) == ("role", view.request, view.request)
+        assert view.kwargs == {"project_pk": None, "club_pk": 3}
+
+    @pytest.mark.parametrize(
+        "arguments",
+        [None, {"title": "t"}, {"project_pk": 8, "pk": 4}],
+        ids=["none", "other", "set"],
+    )
+    def test_a_view_missing_nothing_the_call_carries_is_asked_itself(
+        self, arguments: dict[str, Any] | None
+    ) -> None:
+        _ASKED.clear()
+        view = _offline_view(project_pk=7, pk=1)
+
+        self._ask(_Pairs, arguments, view=view)
+
+        assert _asked()[1] is view
+
+    def test_a_real_drf_view_is_asked_as_it_is(self) -> None:
+        _ASKED.clear()
+        view: Any = APIView()
+        view.kwargs = {}
+
+        self._ask(_Pairs, {"project_pk": 8}, view=view)
+
+        assert _asked()[1] is view
+        assert view.kwargs == {}
 
 
 @pytest.mark.django_db

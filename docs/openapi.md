@@ -34,9 +34,10 @@ inherits the schema only where a mixin comes before `GenericViewSet` in its
 bases, as in `class NoteViewSet(ServiceCreateMixin, GenericViewSet)`: DRF's
 `APIView` carries a `schema` of its own, so in
 `class NoteViewSet(GenericViewSet, ServiceCreateMixin)` that one wins. Where
-the mixin does come first, its `ServiceAutoSchema` also wins over a
-`DEFAULT_SCHEMA_CLASS` of your own, even a subclass of `ServiceAutoSchema`;
-set `schema = YourSchema()` on the viewset to keep the subclass. A
+the mixin does come first, its schema also wins over a `DEFAULT_SCHEMA_CLASS`
+of your own, even a subclass of `ServiceAutoSchema`: pass the subclass to
+`enable_openapi()` ([below](#a-schema-class-of-your-own)), or set
+`schema = YourSchema()` on the one viewset. A
 `@service_action` or `@selector_action` on a bare `GenericViewSet` has no mixin
 to inherit it from. On drf-spectacular's `AutoSchema` either documents nothing
 of its specs. Set `schema = ServiceAutoSchema()` on it (from
@@ -44,6 +45,58 @@ of its specs. Set `schema = ServiceAutoSchema()` on it (from
 `DEFAULT_SCHEMA_CLASS` at
 `"django_spec_rest.openapi.service_auto_schema.ServiceAutoSchema"`, which
 documents a view no spec drives as drf-spectacular does.
+
+## A schema class of your own
+
+To change what the package's views document, subclass `ServiceAutoSchema` and
+pass the class to `enable_openapi()`:
+
+```python
+# api/schema.py
+from django_spec_rest.openapi import resolve_service_spec
+from django_spec_rest.openapi.service_auto_schema import ServiceAutoSchema
+
+
+class ApiSchema(ServiceAutoSchema):
+    def documents_caller_refusals(self, spec):
+        return False
+
+    def get_tags(self):
+        spec = resolve_service_spec(self.view)
+        return super().get_tags() if spec is None else [*super().get_tags(), "writes"]
+```
+
+```python
+# api/apps.py
+class ApiConfig(AppConfig):
+    name = "api"
+
+    def ready(self):
+        from api.schema import ApiSchema
+        from django_spec_rest.openapi import enable_openapi
+
+        enable_openapi(schema_class=ApiSchema)
+```
+
+It is set on every class the call would set `ServiceAutoSchema` on, and the
+[reserved component names](#the-component-names-this-schema-keeps) are kept as
+they are without it.
+
+- **It must be a subclass of `ServiceAutoSchema`**, the class itself. Another
+  schema class, an instance or a dotted path is refused with
+  `ImproperlyConfigured`, and nothing is set: a class that is no subclass reads
+  no spec, so the views would lose what the call documents them by.
+- **The last call wins.** Each call sets its class on every one of those views,
+  so a later `enable_openapi()` with no class puts `ServiceAutoSchema` back.
+  Pass the class again wherever you call it again.
+
+A subclass answers for many operations at once by overriding
+`documents_caller_refusals(spec)` (the [403 and 401](#leaving-out-the-403-and-401))
+and `documents_service_error(spec)` (the [422](#declaring-the-422)). In any
+other method, `resolve_service_spec(self.view)` and
+`resolve_selector_spec(self.view)`, from `django_spec_rest.openapi`, answer the
+spec that serves the operation, or `None` where it is served by none of that
+kind. A `DiscriminatedAction` is several specs, so both answer `None` for it.
 
 ## The component names this schema keeps
 
@@ -83,7 +136,8 @@ then sees a document it has already checked. Anything that replaces that
 list after `enable_openapi()` runs loses it, such as a `SpectacularAPIView`'s
 `custom_settings` setting `POSTPROCESSING_HOOKS`, or a reload of
 drf-spectacular's settings: name the hook in that list by its dotted path, or
-call `enable_openapi()` again after the reload.
+call `enable_openapi()` again after the reload, with your `schema_class` if you
+pass one.
 
 ## What a route documents
 
@@ -332,11 +386,31 @@ class ApiSchema(ServiceAutoSchema):
         return True
 ```
 
-Your class documents the views it is the schema of: set `schema = ApiSchema()`
-on your views, or on a base class they share. `enable_openapi()` sets the
-package's own `ServiceAutoSchema` on the package's view classes, which
-outranks a `DEFAULT_SCHEMA_CLASS` naming yours, as the top of this page
-says.
+Pass your class to `enable_openapi(schema_class=ApiSchema)` to document every
+view of the package's by it ([A schema class of your own](#a-schema-class-of-your-own)),
+or set `schema = ApiSchema()` on the views it is for. Naming it as
+`DEFAULT_SCHEMA_CLASS` is not enough, as the top of this page says.
+
+### Leaving out the 403 and 401
+
+The 403 and 401 of a spec's own checks are documented wherever a check may
+refuse. To answer that for many operations at once, override
+`ServiceAutoSchema.documents_caller_refusals(spec)` in your schema class. It is
+asked as `documents_service_error` is, and returning `False` leaves out both
+statuses, with the `PermissionDenied` and `NotAuthenticated` components where
+nothing else refers to them:
+
+```python
+class ApiSchema(ServiceAutoSchema):
+    def documents_caller_refusals(self, spec):
+        return self.path.startswith("/partners/") and super().documents_caller_refusals(spec)
+```
+
+Returning `True` documents the 403 on a spec whose checks are all
+`Unrestricted` too. The 401 stands beside it only where the view's first
+authenticator sends a challenge. A status declared with
+`@extend_schema(responses={403: ...})` is documented whatever this answers. The
+answer changes the document alone: the route refuses a caller as before.
 
 Every other `@extend_schema` argument a project supplies wins, and
 `@extend_schema(parameters=...)` merges over the filter parameters as it does

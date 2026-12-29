@@ -22,7 +22,8 @@ and documented there. This package documents what it adds over DRF.
   `HttpExtras`, the offline request and view, `MARKING` and the JSON Schema
   registry.
 - **[OpenAPI](openapi.md)**: `enable_openapi`, `ServiceAutoSchema`,
-  `ServiceErrorSerializer`, `SERVICE_ERROR_METADATA_KEY` (the opt-in
+  `resolve_service_spec`, `resolve_selector_spec`, `ServiceErrorSerializer`,
+  `SERVICE_ERROR_METADATA_KEY` (the opt-in
   `drf-spectacular` adapter).
 
 ## Public surface
@@ -39,4 +40,4 @@ page shows.
 | Views | `ServiceCreateView`, `ServiceUpdateView`, `ServiceDeleteView`, `SelectorListView`, `SelectorRetrieveView`, `MutationFlowMixin`, `resolve_mutation_instance` |
 | Viewsets | `ServiceViewSet`, `SelectorViewSet`, `ServiceCreateMixin`, `ServiceUpdateMixin`, `ServiceDestroyMixin`, `SelectorListMixin`, `SelectorRetrieveMixin`, `ActionSerializerResolver`, `service_action`, `selector_action`, `GetQuerysetScopeWarning` |
 | Types | `DiscriminatedAction`, `ServiceView`, `ViewHooks`, `HttpExtras`, `OfflineContext`, `OfflineHttpRequest`, `OfflineServiceView`, `MARKING`, `JsonSchemaRegistry`, `DEFAULT_JSON_SCHEMA_REGISTRY`, `REST_TRANSPORT` |
-| Serializer helpers | `base_serializer_context`, `build_offline_context`, `offline_view`, `renderable_serializer_class` |
+| Serializer helpers | `base_serializer_context`, `build_offline_context`, `offline_pair`, `offline_view`, `renderable_serializer_class` |

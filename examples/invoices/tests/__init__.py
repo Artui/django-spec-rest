@@ -14,6 +14,7 @@ from django_service_specs import (
     PoolSeeds,
     dispatch,
     spec_input_schema,
+    spec_output_schema,
 )
 from drf_spectacular.generators import SchemaGenerator
 from drf_spectacular.settings import patched_settings
@@ -23,9 +24,12 @@ from rest_framework.test import APITestCase
 
 from invoices.models import Invoice
 from invoices.views import (
+    CODED_SPEC,
     CREATE_SPEC,
+    CUSTOMER_DESK_PAIR,
     CUSTOMER_DESK_VIEW,
     CUSTOMER_INVOICES_SPEC,
+    DESK_INVOICES_SPEC,
     LIST_SPEC,
     SEEDS,
     SEND_SPEC,
@@ -337,6 +341,19 @@ class AStandInViewOffRestTests(APITestCase):
 
         self.assertEqual(refused.exception.stage, "caller")
 
+    def test_what_a_check_leaves_on_the_request_is_read_off_the_view(self) -> None:
+        request = RequestFactory().get("/mcp/", HTTP_X_CUSTOMER="Acme")
+
+        result = dispatch(
+            DESK_INVOICES_SPEC,
+            principal=self.user,
+            arguments={},
+            pool_seeds=PoolSeeds().extend(**CUSTOMER_DESK_PAIR),
+            call_context={"request": request, "action": "desk_invoices"},
+        )
+
+        self.assertEqual([invoice.pk for invoice in result.value], [self.ours.pk])
+
 
 class AnAnonymousCallerRefusedTests(APITestCase):
     """An adapted DRF class refusing a caller nobody recognised asks them to sign in.
@@ -468,6 +485,17 @@ class OpenAPISchemaTests(APITestCase):
         # The route's answers are ``AnAnonymousCallerRefusedTests``'.
         self.assertEqual(self._body_component("/staff-invoices/", "get", "401"), "NotAuthenticated")
         self.assertEqual(self._body_component("/staff-invoices/", "get", "403"), "PermissionDenied")
+
+    def test_the_project_s_schema_class_leaves_a_customer_s_refusals_out(self) -> None:
+        # ``MyInvoiceViewSet`` checks its caller behind the same challenge as ``/staff-invoices/``.
+        operation = self.schema["paths"]["/my-invoices/"]["get"]
+        self.assertIn("200", operation["responses"])
+        self.assertFalse({"401", "403"} & set(operation["responses"]))
+
+    def test_the_project_s_schema_class_tags_an_operation_by_its_spec(self) -> None:
+        operations = self.schema["paths"]["/invoices/"]
+        self.assertEqual(operations["get"]["tags"], ["invoices", "reads"])
+        self.assertEqual(operations["post"]["tags"], ["invoices", "writes"])
 
     def test_a_route_guarded_by_a_kernel_check_documents_its_401_and_403(self) -> None:
         # The route's answers are ``AKernelCheckRefusedTests``'.
@@ -611,6 +639,11 @@ class FieldSchemaRuleTests(APITestCase):
 
     def test_a_seat_opted_out_documents_the_field_by_its_class(self) -> None:
         self.assertEqual(self._code("PlainCodedInvoice")["type"], "integer")
+
+    def test_a_method_field_is_its_return_hint_where_no_rule_names_it(self) -> None:
+        schema = spec_output_schema(CODED_SPEC)
+
+        self.assertIn("'rank': {'type': ['integer', 'null']}", str(schema))
 
 
 class AListHookTests(APITestCase):

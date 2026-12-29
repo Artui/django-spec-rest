@@ -11,6 +11,23 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+## [0.26.0] — 2026-12-28
+
+### Security
+
+- **`DRFPermissionCheck` fills its `route_reads` on a carried `offline_view()` too.** They were filled only on the view the check builds, and ignored without a word when the call carried a stand-in view. A permission class that treats a missing capture as unscoped then admitted a caller it refuses when no view is carried. The names missing from the view's `kwargs` now come from the call's arguments, on a copy. A value the server put on the view wins, and a real DRF view is asked as it is. Check a call that carries a stand-in view and was refused for a missing capture: it may now be admitted.
+
+### Added
+
+- **`enable_openapi(schema_class=...)` sets a project's own schema class** on every view class the package has, in place of `ServiceAutoSchema`, and still installs the hook that keeps the reserved component names. It takes a subclass of `ServiceAutoSchema`; anything else is refused with `ImproperlyConfigured` and nothing is set. The last call wins, so a later `enable_openapi()` with no class puts `ServiceAutoSchema` back.
+- **`ServiceAutoSchema.documents_caller_refusals(spec)`** answers whether an operation documents the 403 and 401 of its spec's checks, as `documents_service_error` does for the 422. A subclass that returns `False` leaves out both statuses and the components of their bodies. By default they are documented where they were.
+- **`resolve_service_spec` and `resolve_selector_spec` are exported from `django_spec_rest.openapi`**, for a schema subclass to read the spec that serves its `self.view`.
+- **`offline_pair`, the stand-in `request` and `view` as one pair of seeds.** Two seeds written apart hand a spec two requests, so what a permission class sets on `request` is missing from `view.request`. `offline_pair(kwargs=..., action=None)` takes what `offline_view` takes and returns `{"request": ..., "view": ...}`, for `PoolSeeds().extend(**pair)` on django-spec-mcp and for `call_seeds` on django-spec-agents. In one call `request is view.request`, and `kwargs` is asked once. The pair is kept in the call's own `call_context`, so no other call reads it. A callable declaring `request` is then handed that DRF `Request` rather than the Django one.
+
+### Changed
+
+- **A `SerializerMethodField` is described by its method's annotation**, where it was `{}` in a spec's output schema, a tool's `outputSchema` among them. `SerializerPresenter` reads what drf-spectacular's `@extend_schema_field` was given (a field, a serializer, an `OpenApiTypes` member, a Python type or a raw schema), else the return hint, which needs no drf-spectacular. A rule in a field schema registry still wins, and an annotation that cannot be read stays `{}`. To match what is sent, a tuple typed by position states no element type at any depth, `OpenApiTypes.DECIMAL` states no type, and `OpenApiTypes.DURATION` no format. A serializer the decorator names, or a dataclass the hint does, brings its markings, so a nested field marked hidden is now left out of what an agent is sent, and a marking written bare raises `ImproperlyConfigured`. **Check your annotations**: a wrong one now advertises a wrong `outputSchema`, and a client that validates against it may refuse a valid result. Correct the annotation, or type the field with [a rule](https://artui.github.io/django-spec-rest/recipes/field-schema-rules/).
+
 ## [0.25.0] — 2026-12-24
 
 ### Removed
@@ -1357,7 +1374,8 @@ lists each with what a project rewrites.
 - **The package is no longer a Django app.** It has no models, migrations,
   templates, static files or URLs, so it needs no `INSTALLED_APPS` entry.
 
-[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.25.0...HEAD
+[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.26.0...HEAD
+[0.26.0]: https://github.com/Artui/django-spec-rest/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/Artui/django-spec-rest/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/Artui/django-spec-rest/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/Artui/django-spec-rest/compare/v0.22.0...v0.23.0

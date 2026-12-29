@@ -73,15 +73,72 @@ class ClubToolset(SpecToolset):
         return {"view": CLUB_VIEW}
 ```
 
+## Where the request is read too
+
+`offline_view` seeds the view alone. A `request` seed written beside it is a
+second object, because a seed resolver sees no other seed, so what a permission
+sets on `request` is missing from `view.request`. On a DRF view the two are one
+object, and a spec may rely on it:
+
+```python
+class FindsTheClub(BasePermission):
+    def has_permission(self, request, view):
+        request.club = request.user.clubs.filter(pk=view.kwargs["club_pk"]).first()
+        return request.club is not None
+
+
+def club_of(view):
+    return {"club": view.request.club}
+```
+
+`offline_pair` takes the same `kwargs` and `action`, refuses the same ones, and
+returns both resolvers:
+
+```python
+from django_spec_rest import offline_pair
+
+CLUB_PAIR = offline_pair(kwargs=club)
+
+# django-spec-mcp
+server = MCPServer(..., pool_seeds=PoolSeeds().extend(**CLUB_PAIR))
+
+
+# django-spec-agents
+class ClubToolset(SpecToolset):
+    def call_seeds(self, *, ctx, tool_name):
+        return CLUB_PAIR
+```
+
+- **In one call `request is view.request`**, for a check, a provider, a selector
+  and the service, and `kwargs` is asked once. This holds beside a copy too: the
+  one that `route_reads` fills, and the one a check asks for each link of an
+  `ActingFor`.
+- **A callable declaring `request` is handed the DRF `Request`** the view holds,
+  a stand-in over a copy of the call's. Without the pair it is handed the Django
+  request itself, so register the pair where the specs on the mount expect DRF's.
+  What a callable sets on it is not on the Django request.
+- **A call is its `call_context` dict.** The pair is kept in it, under a private
+  key, and goes when it does. Both mounts give each call a dict of its own. Code
+  calling `dispatch` itself, inside a call or not, does the same: with
+  `build_call_context(..., base=call_context)` for a call inside another, since a
+  copy is another call. Two calls handed one dict and one principal share the
+  pair.
+
+`tests/service_specs/test_offline_pair.py` holds each of these.
+
 ## What reads it
 
-- **`DRFPermissionCheck`** asks its classes against this view as it is, so
-  `view.kwargs["club_pk"]` is the header's value. A carried view is never
-  refilled from `route_reads`; that fill is for the view the check builds
-  itself. The request it asks is the offline one built for the principal over
+- **`DRFPermissionCheck`** asks its classes against this view, so
+  `view.kwargs["club_pk"]` is the header's value. A name the check declares in
+  `route_reads` and the view's `kwargs` do not hold is filled from the call's
+  arguments, on a copy the classes are asked against. A name the view holds
+  keeps the server's value, `None` included, so an argument never replaces it.
+  A real DRF view is asked as it is. The request it asks is the offline one built for the principal over
   the call's request, as described under
   [DRF permission classes](permissions.md#off-http).
-- **A provider declaring `view`** is handed the same object the check asked.
+- **A provider declaring `view`** is handed the seed's own object: the one the
+  check asked, unless `route_reads` filled a copy. The provider reads no
+  filled name, since the call's arguments reach it as arguments.
 - **Over REST** nothing changes: the route's own view is the call's, and the
   seed is not registered there.
 
@@ -158,5 +215,7 @@ and the copy both from the caller's arguments and on a route.
 - **A new spec**: declare the scope as `reads`. A provider and a check are
   handed the arguments by name and need no view.
 - **The server picks the scope** (a header, the token): `offline_view`.
+- **The same, and a check and another callable share what is set on the
+  request**: `offline_pair`.
 - **The caller picks the scope and the spec reads its view**:
   `ContextArguments`.

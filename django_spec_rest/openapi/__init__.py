@@ -8,6 +8,8 @@ from django_spec_rest.openapi.not_authenticated_serializer import (
 from django_spec_rest.openapi.permission_denied_serializer import (
     PermissionDeniedSerializer,
 )
+from django_spec_rest.openapi.resolve_selector_spec import resolve_selector_spec
+from django_spec_rest.openapi.resolve_service_spec import resolve_service_spec
 from django_spec_rest.openapi.service_conflict_serializer import (
     ServiceConflictSerializer,
 )
@@ -34,4 +36,6 @@ __all__ = [
     "ServiceNotFoundSerializer",
     "ServiceValidationErrorSerializer",
     "enable_openapi",
+    "resolve_selector_spec",
+    "resolve_service_spec",
 ]

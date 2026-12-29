@@ -23,6 +23,7 @@ from django_spec_rest.service_specs.put_user import put_user
 from django_spec_rest.service_specs.translate_drf_refusals import translate_drf_refusals
 from django_spec_rest.service_specs.utils import carried, offline_action
 from django_spec_rest.types.offline_context import OfflineContext
+from django_spec_rest.types.offline_service_view import OfflineServiceView
 
 
 class DRFPermissionCheck(PermissionCheck):
@@ -73,8 +74,14 @@ class DRFPermissionCheck(PermissionCheck):
     kernel's ``dispatch`` carries the request a run arrived on, or a role
     view built for the operation, that way. Each is the seed, else the
     context's entry, and ``None`` in either place is no value. A carried
-    view, or DRF ``Request``, is asked as it is, with nothing filled onto it,
-    where its user is the principal asked about. Where it is another, as for each
+    view, or DRF ``Request``, is asked as it is where its user is the principal
+    asked about, with one exception: a carried
+    [`OfflineServiceView`][django_spec_rest.types.offline_service_view.OfflineServiceView],
+    such as an [`offline_view`][django_spec_rest.service_specs.offline_view.offline_view]
+    seed's, stands for a route no URLconf captured, so the ``route_reads`` its
+    ``kwargs`` do not hold are filled from the call's arguments, on a copy. A name
+    it holds keeps its value, ``None`` included, and a view of any other class is
+    never filled. Where the user is another, as for each
     other link of an
     [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor], the
     classes are asked against copies whose ``request.user`` and
@@ -204,8 +211,23 @@ class DRFPermissionCheck(PermissionCheck):
             )
             request = offline.request if plain is not None or request is None else request
             view = offline.view if view is None else view
+        view = self._routed(view, arguments)
         with translate_drf_refusals():
             return _asked_by(principal, request, view)
+
+    def _routed(self, view: Any, arguments: Mapping[str, Any] | None) -> Any:
+        """``view``, else a copy of an offline one holding the captures it was missing."""
+        if not isinstance(view, OfflineServiceView):
+            return view
+        captures = self._captures(arguments or {})
+        if captures.keys() <= view.kwargs.keys():
+            return view
+        clone = copy.copy(view)
+        object.__setattr__(clone, "kwargs", {**captures, **view.kwargs})
+        return clone
+
+    def _captures(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
+        return {name: arguments[name] for name in self.route_reads if name in arguments}
 
     def _context(
         self,
@@ -217,9 +239,12 @@ class DRFPermissionCheck(PermissionCheck):
     ) -> OfflineContext:
         if arguments is None:
             return build_offline_context(principal, action=action, http_request=http_request)
-        kwargs = {name: arguments[name] for name in self.route_reads if name in arguments}
         return build_offline_context(
-            principal, action=action, http_request=http_request, kwargs=kwargs, query_params={}
+            principal,
+            action=action,
+            http_request=http_request,
+            kwargs=self._captures(arguments),
+            query_params={},
         )
 
 

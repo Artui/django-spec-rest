@@ -83,6 +83,63 @@ SerializerPresenter(LegacyOut, project_registry=False)
 The variant of a spec one request dispatches (a `PATCH`'s partial copy, a form
 body's lenient one) keeps the seat's registry and its opt-out.
 
+## A method field needs no rule when its method says its type
+
+A `SerializerMethodField` has no type of its own. Where no rule names its class,
+`SerializerPresenter` reads the method's annotation, so a tool's `outputSchema`
+says what the OpenAPI document says:
+
+```python
+from drf_spectacular.utils import extend_schema_field
+
+
+class InvoiceOut(serializers.Serializer):
+    total = serializers.SerializerMethodField()
+    paid = serializers.SerializerMethodField()
+    link = serializers.SerializerMethodField()
+
+    def get_total(self, invoice) -> int | None: ...
+
+    @extend_schema_field(serializers.BooleanField)
+    def get_paid(self, invoice): ...
+
+    @extend_schema_field({"type": "string", "maxLength": 200})
+    def get_link(self, invoice): ...
+```
+
+- **`@extend_schema_field` wins over the return hint.** It may name a field or
+  a serializer, whose nested fields and markings are read too, an
+  `OpenApiTypes` member, a Python type or a raw schema. The hint is read with
+  or without drf-spectacular installed. A decorator's wrapper is read by its own
+  hint only where one is set after `functools.wraps`, which replaces the
+  wrapper's annotations with the wrapped method's; otherwise the method's hint
+  is the one read.
+- **A return hint is read as a dataclass field's is**: a scalar, a `Literal`, an
+  `Enum`, a dataclass, a `dict`, a `list` of any of these, and any of them or
+  `None`. A tuple typed by position, such as `tuple[int, str]`, states no
+  element type, at any depth.
+- **Two `OpenApiTypes` members state less than drf-spectacular maps them to**,
+  to match what is sent: `DECIMAL` states no type, since a `Decimal` may leave
+  as a string and a float leaves as a number, and `DURATION` is a `string` with
+  no format.
+- **A raw schema keeps what JSON Schema spells the same**, and `nullable`. The
+  rest is left out: a `$ref`, which names a component of the document, a
+  `oneOf`, an `example`.
+- **An annotation that cannot be read states no type**, as no annotation does,
+  and does not raise: a name that cannot be imported at run time, a union of two
+  types, a `NamedTuple`. A marking written bare (`style={MARKING: "hidden"}`) on
+  a serializer the annotation reaches is no such case: it raises
+  `ImproperlyConfigured`, as it does anywhere else, rather than send the value.
+- **A rule wins**, whether it names `SerializerMethodField` or a subclass of it.
+  Write one for a subclass whose `to_representation` changes what the method
+  returned, which its annotation does not say. A rule also types the field class
+  `@extend_schema_field` names, and never a value that only a hint describes.
+
+The annotation is a claim, not a check: nothing compares it with what the
+method returns. A method annotated `-> int` that returns `"12"` advertises an
+`integer`, and a client that validates against `outputSchema` may refuse the
+result.
+
 ## What a rule can state
 
 A fragment becomes the field's `Parameter` or `OutputField` through the kernel's

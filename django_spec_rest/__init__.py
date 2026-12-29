@@ -1,5 +1,6 @@
 from django_spec_rest.service_specs.base_serializer_context import base_serializer_context
 from django_spec_rest.service_specs.build_offline_context import build_offline_context
+from django_spec_rest.service_specs.offline_pair import offline_pair
 from django_spec_rest.service_specs.offline_view import offline_view
 from django_spec_rest.service_specs.renderable_serializer_class import (
     renderable_serializer_class,
@@ -70,6 +71,7 @@ __all__ = [
     "ViewHooks",
     "base_serializer_context",
     "build_offline_context",
+    "offline_pair",
     "offline_view",
     "renderable_serializer_class",
     "resolve_mutation_instance",

@@ -59,10 +59,13 @@ def offline_view(
 
     Registered under ``view``, the value is the call's view at every stage: a
     [`DRFPermissionCheck`][django_spec_rest.service_specs.drf_permission_check.DRFPermissionCheck]
-    asks its classes against it as it is (its ``kwargs`` are not refilled from
-    ``route_reads``), and a provider declaring ``view`` is handed the same
-    object. A seed resolver sees no other seed, so ``kwargs`` may declare only
-    ``user`` and ``request``.
+    asks its classes against it, or against a copy holding the ``route_reads``
+    its ``kwargs`` lack, and a provider declaring ``view`` is handed the view
+    itself. A seed resolver sees no other seed, so ``kwargs`` may declare only
+    ``user`` and ``request``, and a ``request`` seed written beside this one is
+    not ``view.request``:
+    [`offline_pair`][django_spec_rest.service_specs.offline_pair.offline_pair]
+    seeds the two as one.
 
     Raises:
         ImproperlyConfigured: ``kwargs`` is async, or declares a parameter
@@ -91,7 +94,7 @@ def _refuse_unfillable(kwargs: Callable[..., Any]) -> None:
     label = getattr(kwargs, "__qualname__", None) or type(kwargs).__name__
     if inspect.iscoroutinefunction(kwargs) or inspect.iscoroutinefunction(type(kwargs).__call__):
         raise ImproperlyConfigured(
-            f"offline_view's kwargs ({label}) is async; it is called from a sync seed "
+            f"The offline view's kwargs ({label}) is async; it is called from a sync seed "
             "resolver and never awaited, so declare it with def."
         )
     unfillable = [
@@ -103,6 +106,6 @@ def _refuse_unfillable(kwargs: Callable[..., Any]) -> None:
     ]
     if unfillable:
         raise ImproperlyConfigured(
-            f"offline_view's kwargs ({label}) requires {unfillable}, which no call fills: "
+            f"The offline view's kwargs ({label}) requires {unfillable}, which no call fills: "
             "a seed resolver is handed only 'user' and 'request'."
         )

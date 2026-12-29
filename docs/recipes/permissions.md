@@ -102,6 +102,9 @@ dispatch(SEND_SPEC, principal=AnonymousUser(), arguments={"pk": invoice.pk})  # 
 
 The example project asserts both, and the 403 over HTTP.
 
+The same names are filled onto a stand-in view the call carries, where its
+`kwargs` do not already hold them.
+
 Where the capture is the server's rather than an argument (a header, the
 caller's session), register a stand-in view instead: see
 [A stand-in view for MCP and agents](offline-view.md).
