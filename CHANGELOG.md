@@ -11,6 +11,10 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+### Documentation
+
+- **The offline view recipe says which values belong in the view's `kwargs`.** `DRFPermissionCheck` takes them as decided by the server, over the call's arguments, so a host that copies the model's arguments there has the check ask about the wrong row. Put in the value the call will use, or leave the name out and list it in `route_reads`. [The recipe](https://artui.github.io/django-spec-rest/recipes/offline-view/#only-what-the-server-decided) shows both forms. Nothing in the package changes.
+
 ## [0.26.0] — 2026-12-28
 
 ### Security
