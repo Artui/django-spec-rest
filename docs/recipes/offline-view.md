@@ -133,6 +133,7 @@ class ClubToolset(SpecToolset):
   `route_reads` and the view's `kwargs` do not hold is filled from the call's
   arguments, on a copy the classes are asked against. A name the view holds
   keeps the server's value, `None` included, so an argument never replaces it.
+  So put only [values the server decided](#only-what-the-server-decided) there.
   A real DRF view is asked as it is. The request it asks is the offline one built for the principal over
   the call's request, as described under
   [DRF permission classes](permissions.md#off-http).
@@ -146,6 +147,48 @@ The behaviour on both mount shapes (a member admitted, another club's caller
 refused, the provider and the check handed one view) is held by
 `tests/service_specs/test_offline_view.py`, which dispatches through the
 kernel with the seeds each mount registers.
+
+## Only what the server decided
+
+`DRFPermissionCheck` takes the view's `kwargs` as decided by the server, and a
+name they hold wins over the call's argument. Over MCP and in a chat the
+arguments are what the model sent, so never copy them into the view. Take a
+spec whose check and selector both read `club_pk`:
+
+```python
+--8<--
+tests/recipes/values_the_server_bound.py:spec
+--8<--
+```
+
+Say the server binds `club_pk` for the run, so the call uses the server's club
+whatever the model sent. A view filled from what the model sent holds another
+club:
+
+```python
+--8<--
+tests/recipes/values_the_server_bound.py:wrong
+--8<--
+```
+
+The check then admits a member of the club the model named, and the call
+answers with the other club's post. On django-spec-agents,
+`SpecToolset.call_arguments()` is what the model sent.
+
+Put in the value the call will really use, or leave the name out:
+
+```python
+--8<--
+tests/recipes/values_the_server_bound.py:right
+--8<--
+```
+
+A name left out is filled from the arguments handed to `dispatch`, which hold
+the bound value, and only where the check lists it in `route_reads`. A value a
+`kwargs` provider supplies is not among the arguments, so put that one in the
+view.
+
+`tests/recipes/test_values_the_server_bound.py` runs the three.
 
 ## When the caller names the scope
 
