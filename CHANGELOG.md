@@ -11,6 +11,8 @@ carries; releases up to 0.62.0 are in
 
 ## [Unreleased]
 
+## [0.27.0] — 2027-01-01
+
 ### Documentation
 
 - **The offline view recipe says which values belong in the view's `kwargs`.** `DRFPermissionCheck` takes them as decided by the server, over the call's arguments. Where the server binds another value than the model sent, a host that copies the model's arguments there has the check ask about the wrong row. Put in the value the call will use, or leave the name out and list it in `route_reads`. [The recipe](https://artui.github.io/django-spec-rest/recipes/offline-view/#only-what-the-server-decided) shows both forms. Nothing in the package changes.
@@ -1378,7 +1380,8 @@ lists each with what a project rewrites.
 - **The package is no longer a Django app.** It has no models, migrations,
   templates, static files or URLs, so it needs no `INSTALLED_APPS` entry.
 
-[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.26.0...HEAD
+[Unreleased]: https://github.com/Artui/django-spec-rest/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/Artui/django-spec-rest/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/Artui/django-spec-rest/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/Artui/django-spec-rest/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/Artui/django-spec-rest/compare/v0.23.0...v0.24.0
