@@ -1,17 +1,24 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, TypedDict
 
 import pytest
 from django.contrib.auth.models import User
+from django.db.models import QuerySet
 from django_service_specs import (
     NotPermitted,
+    Parameter,
+    Parameters,
     PoolSeeds,
+    SelectorKind,
+    SelectorSpec,
     ServerArguments,
     apply_server_arguments,
     dispatch,
 )
+from rest_framework.permissions import BasePermission
 
+from django_spec_rest.service_specs.drf_permission_check import DRFPermissionCheck
 from tests.recipes.values_the_server_bound import (
     CLUB_POST,
     VIEW_WITHOUT_THE_CLUB,
@@ -78,3 +85,37 @@ def test_both_right_forms_ask_about_the_club_the_call_uses(
         _call(ana, view(theirs), **_bound_to(theirs, sent))
     sent = {"club_pk": theirs.author_id, "pk": hers.pk}
     assert _call(ana, view(hers), **_bound_to(hers, sent)) == hers
+
+
+class _Club(TypedDict):
+    club_pk: int
+
+
+def test_a_value_a_provider_supplies_reaches_the_check_only_through_the_view(
+    ana: User, theirs: Post
+) -> None:
+    asked: list[dict[str, Any]] = []
+
+    class Asked(BasePermission):
+        def has_permission(self, request: Any, view: Any) -> bool:
+            asked.append(dict(view.kwargs))
+            return True
+
+    def provided() -> _Club:
+        return {"club_pk": theirs.author_id}
+
+    def post_of(*, club_pk: int, pk: int) -> QuerySet[Post]:
+        return Post.objects.filter(author=club_pk, pk=pk)
+
+    spec = SelectorSpec(
+        kind=SelectorKind.RETRIEVE,
+        selector=post_of,
+        kwargs=provided,
+        reads=Parameters.of(Parameter("pk", "integer", required=True)),
+        permissions=(DRFPermissionCheck([Asked], route_reads=["club_pk", "pk"]),),
+    )
+    for view in (VIEW_WITHOUT_THE_CLUB, view_of_the_bound_club(theirs.author_id)):
+        seeds = PoolSeeds().extend(view=view)
+        result = dispatch(spec, principal=ana, arguments={"pk": theirs.pk}, pool_seeds=seeds)
+        assert result.value == theirs
+    assert asked == [{"pk": theirs.pk}, {"club_pk": theirs.author_id, "pk": theirs.pk}]
